@@ -103,6 +103,16 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   assert.match(await page.locator('#budget output').innerText(),/10,50/);
   await page.uncheck('#rental');
   assert.match(await page.locator('#budget output').innerText(),/2,50/);
+  await page.click('#budget .estimate > button');
+  await page.selectOption('#profile2','junior');
+  await page.selectOption('#quantity2','2');
+  await page.selectOption('#duration2','half');
+  assert.match(await page.locator('#budget output').innerText(),/30,50/);
+  await page.uncheck('#pass2');
+  assert.match(await page.locator('#budget output').innerText(),/18,50/);
+  await page.click('#budget .choices:nth-child(2) button');
+  assert.match(await page.locator('#budget output').innerText(),/2,50/);
+  ok('famille, location seule à la demi-journée et suppression');
   ok('page foyer : 3 tableaux et calcul du budget avec ou sans matériel');
   await page.goto(`${base}/soirees`, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('.event--soiree').count(), 6);
@@ -272,6 +282,18 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   await page.keyboard.press('Escape');
   ok('pistes : image, zoom et téléchargement PDF');
   await page.goto(`${base}/acces`, { waitUntil: 'networkidle' });
+  for (const city of await page.locator('[data-city]').all()) {
+    await city.locator('text').click();
+    const name=await city.getAttribute('data-city');
+    assert.equal(await page.inputValue('#origin'),name);
+    assert.equal(await page.getAttribute('#active-road','d'),await page.getAttribute('[data-road="'+name+'"]','d'));
+    assert.match(await page.innerText('.trip'),/km/);
+  }
+  await page.selectOption('#origin','');
+  assert.equal(await page.getAttribute('#active-road','d'),null);
+  await page.press('[data-city="Annecy"]','Enter');
+  assert.equal(await page.inputValue('#origin'),'Annecy');
+  ok('huit tracés, départ libre et clavier');
   await page.selectOption('#origin','Grenoble');
   assert.equal(new URL(await page.getAttribute('[data-directions]','href')).searchParams.get('origin'),'Grenoble, France');
   assert.equal(await page.locator('.region .selected').getAttribute('data-city'),'Grenoble');

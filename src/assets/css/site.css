@@ -735,3 +735,42 @@ a{text-decoration-thickness:1px}
  .signature small {font-size:.43rem}
  .dock a{font-size:.82rem}
 }
+
+/* Préparer sa sortie */
+.foyer-mark {display:block;width:178px;max-width:100%;padding:10px;background:white;border-radius:10px;margin-bottom:16px}
+.foyer-mark img {width:100%;height:auto;display:block}
+.trip {display:grid;border-left:4px solid var(--yellow);padding:10px 14px;background:var(--surface);border-radius:8px;gap:3px}
+.trip strong {font-size:clamp(1rem,2vw,1.3rem);color:var(--head)}
+.trip small {color:var(--muted)}
+.region .roads [data-road] {stroke:#8da8c5;stroke-width:4}
+.region .towns g {cursor:pointer}
+.region .towns path {stroke:#567290;stroke-width:1.5}
+.region .towns rect {fill:transparent}
+.region .towns g:is(:focus-visible,:hover) rect {stroke:#164ac5;stroke-width:2}
+.region .towns .selected rect {fill:#ffda47}
+.region .towns .selected text {stroke:none;fill:#0c2450}
+.region .towns .selected circle {fill:#164ac5;r:8px}
+.region figcaption a {color:inherit;text-decoration:underline}
+#budget:not(:empty) {display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,27%);gap:28px}
+#budget .choices {display:grid;grid-template-columns:1.2fr 1.4fr .84fr;padding:0;gap:10px 16px;min-width:0;margin:0 0 16px;border:0}
+#budget .choices label {min-width:0;font-size:.92rem}
+#budget .choices select {width:100%;padding:0 8px;color-scheme:light}
+#budget legend {font-weight:bold;color:var(--yellow);margin:12px 0}
+#budget button {background:none;border:1px solid #9faec2;padding:10px 16px;border-radius:10px;color:white;font:inherit;cursor:pointer;min-height:44px}
+#budget button:hover {background:#21427a}
+#budget p {margin:14px 0 0;color:#d4dfef;font-size:.88rem}
+#budget output {line-height:1.6;font-weight:600}
+#budget output strong {line-height:1.2;margin:6px 0}
+@media(max-width:1000px){
+ #budget:not(:empty) {grid-template-columns:minmax(0,1fr);gap:16px}
+}
+@media(max-width:620px){
+ #budget .choices {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+ #budget .choices label:last-of-type {grid-column:1/-1}
+ #budget .rental {margin:0;gap:6px}
+ #budget .choices label:nth-of-type(2) {grid-column:1/-1}
+ #budget .choices label:nth-of-type(3) {grid-row:1;grid-column:2}
+ #budget .choices label:first-of-type {grid-column:1}
+ #budget .choices select {font-size:16px}
+ #budget output {padding:14px 18px}
+}
