@@ -1,7 +1,7 @@
 name: Vérification du bulletin
 on:
   schedule:
-    - cron: '7 */2 * * *'
+    - cron: '4,34 * * * *'
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -14,4 +14,4 @@ jobs:
         run: |
           curl --fail --silent --show-error --max-time 25 --retry 2 \
             "https://barioz-version-5.vercel.app/api/public?check=$GITHUB_RUN_ID" |
-            jq -e 'if .mode == "team" then true else .bulletin | .error == false and .checked > (now - 7200)*1000 end'
+            jq -e 'if .mode == "team" then true else .bulletin | .error == false and .checked > (now - 1800)*1000 end'

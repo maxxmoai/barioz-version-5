@@ -222,7 +222,7 @@ if (data) {
 
   const b = data.bulletin;
   const parisDate = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date());
-  const expired = () => b && (b.date !== parisDate() || Date.now() - b.checked >= 7200000);
+  const expired = () => b && (b.date !== parisDate() || Date.now() - b.checked >= 1800000);
   if (b && (expired() || staleAt)) {
     b.current = false;
     b.damage = null;
@@ -232,7 +232,7 @@ if (data) {
   }
   if (b && !staleAt) {
     const firstDay = parisDate();
-    const next = b.error ? 600000 : 7200000;
+    const next = b.nextCheck ? b.nextCheck-b.checked : 1800000;
     const due = Date.now() + Math.max(60000, next - (Date.parse(data.serverTime)-b.checked));
     const recheck = () => {
       if (document.hidden || (Date.now() < due && firstDay === parisDate())) return;
@@ -245,8 +245,9 @@ if (data) {
     setInterval(recheck, 60000);
     document.addEventListener('visibilitychange', recheck);
   }
+  const dtReport = value => new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
   const stamp = b && !staleAt ? fmtTime(new Date(b.checked)) : '';
-  const detail = b ? [b.date && 'Bulletin du '+b.date.split('-').reverse().join('/'), staleAt ? 'Hors connexion' : b.error ? 'Échec de lecture à '+stamp : 'Vérifié à '+stamp, 'Toutes les 2 h'].filter(Boolean).join(' · ') : '';
+  const detail = b ? [b.date && 'Bulletin du '+b.date.split('-').reverse().join('/'), staleAt ? 'Hors connexion' : b.error ? 'Échec de lecture à '+stamp : 'Vérifié à '+stamp].filter(Boolean).join(' · ') : '';
 
   // textes / liens liés aux réglages
   $$('[data-bind]').forEach((el) => { if (s[el.dataset.bind]) el.textContent = s[el.dataset.bind]; });
@@ -269,7 +270,7 @@ if (data) {
     $('[data-status-dot]', bar).className = `dot ${c.season}`;
     const bits = [seasonLabel];
     if (b?.current) {
-      bits.push('Ski · '+openSki, 'Raquettes · '+openRaq);
+      bits.splice(0,1,'Ouvertures · Ski '+openSki,'Raquettes '+openRaq,'Vérifié à '+stamp);
     } else if (!b && c.season !== 'closed') {
       bits.push(`${openSki}/${ski.length} pistes de ski ouvertes`);
       if (c.lastGroomedAt) bits.push(`damage ${when(c.lastGroomedAt)}`);
@@ -280,7 +281,7 @@ if (data) {
 
   // message d'information
   $$('[data-message]').forEach((el) => {
-    if (c.message && (!b || $('[data-cond-card], [data-conditions]')) && !(el.hasAttribute('data-skip-closed') && c.season === 'closed')) { el.textContent = c.message; el.hidden = false; el.classList.toggle('alert', c.messageLevel === 'alert'); }
+    if (c.message && (!b || $('[data-cond-card], [data-conditions]')) && !(el.hasAttribute('data-skip-closed') && c.season === 'closed')) { el.textContent = c.message.replace(/^\((.+)\)$/,'$1'); el.hidden = false; el.classList.toggle('alert', c.messageLevel === 'alert'); }
     else el.hidden = true;
   });
 
@@ -297,7 +298,7 @@ if (data) {
       stat(openSki, `/${ski.length}`, 'Ski de fond'),
       stat(openRaq, `/${raq.length}`, 'Raquettes'),
     );
-    $('[data-card-foot]', card).textContent = detail || (c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.');
+    $('[data-card-foot]', card).textContent = b?.changed && b.current ? 'Changement détecté le '+dtReport(b.changed)+' · Vérifié à '+stamp : detail || (c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.');
   }
 
   // page conditions
@@ -337,8 +338,10 @@ if (data) {
     $('[data-updated]').textContent = c.updatedAt ? `Informations mises à jour ${when(c.updatedAt)}.` : '';
     if (b) {
       $('[data-groomed]').textContent = b.damage || (b.current ? 'Bulletin du jour' : 'Vérifiez le bulletin officiel avant votre départ.');
-      $('[data-updated]').textContent = detail;
-      if (b.current) $('[data-season]').textContent = 'Neige et conditions';
+      const changes = b.changed ? 'Dernier changement détecté le '+dtReport(b.changed) : 'Aucun changement détecté depuis le début du suivi.';
+      $('[data-updated]').replaceChildren(detail, h('br'),changes);
+      if (b.current) $('[data-season]').textContent = 'Neige';
+
     }
     if (!b?.current) $('[data-season]').textContent = seasonLabel;
     $('[data-season-dot]').className = `dot ${c.season}`;

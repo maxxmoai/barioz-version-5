@@ -132,6 +132,18 @@ r = await call('PUT', `/api/users/${adm.id}`, { cookie: admin, body: { role: 'fo
 assert.equal(r.status, 400);
 ok('impossible de retirer le dernier administrateur');
 
+{
+  const coach=await login('coach');
+  const body={activity:'classique', date:'2027-01-21', time:'10:00',minutes:90,count:8,trail:'s1',goal:'Glisse'};
+  assert.equal((await call('PUT','/api/coach',{cookie:coach,body})).status,200);
+  assert.equal((await call('GET','/api/coach',{cookie:coach})).json.plan.goal,'Glisse');
+  assert.equal((await call('GET','/api/coach',{cookie:admin})).json.plan,null);
+  assert.equal((await call('GET','/api/coach',{cookie:dameur})).status,403);
+  assert.equal((await call('PUT','/api/coach',{cookie:coach,body:{...body,trail:'r1'}})).status,400);
+  assert.equal((await call('PUT','/api/conditions',{cookie:coach,body:{season:'open'}})).status,403);
+  assert.equal((await call('DELETE','/api/coach',{cookie:coach})).status,200);
+  ok('coach : fiche privée, séparation des comptes et droits');
+}
 // événements
 const ev = { title: 'Test', date: '2099-01-10', kind: 'sport' };
 r = await call('POST', '/api/events', { cookie: dameur, body: ev });

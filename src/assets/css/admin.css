@@ -27,7 +27,7 @@ body.admin {
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
 label.f { display: grid; gap: 6px; font-weight: 600; font-size: 1rem; }
 label.f small { font-weight: 400; color: var(--muted); }
-input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=url], select, textarea {
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=time], input[type=url], select, textarea {
   width: 100%; font: 400 1.1rem var(--sans); padding: 12px; border: 1.5px solid var(--adm-field-line); border-radius: 10px; background: var(--adm-field); color: var(--text); min-height: 52px;
 }
 textarea { min-height: 96px; resize: vertical; }
@@ -101,3 +101,13 @@ body.admin:has(.login) {min-height:100svh;background:linear-gradient(105deg,#032
 .adm .card {border-radius:16px}
 .adm .adm-top {padding-block:20px}
 @media(min-width:960px){.adm .tabs {flex-wrap:wrap}}
+.coach h1 {font-size:clamp(1.7rem,5vw,2.4rem);margin:0}
+.coach .f {min-width:0}
+.coach input,.coach select {width:100%;min-width:0}
+.coach-summary {white-space:pre-line;overflow-wrap:anywhere;padding:18px;border-radius:12px;background:var(--tint)}
+.coach .notice {margin:0}
+.coach .btn {min-height:48px}
+@media(max-width:550px){.coach .grid2 {grid-template-columns:1fr}.coach .row>* {width:100%}}
+@media(min-width:700px){.coach .grid2 {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:550px){.coach .grid2 {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.coach .grid2 label:nth-last-child(-n+2){grid-column:span 2}.coach label {font-size:.92rem}.adm .coach {padding:14px}.coach .row {gap:10px}}
+@media(max-width:550px){.coach input[type=date],.coach input[type=time]{padding:6px;font-size:1rem}}

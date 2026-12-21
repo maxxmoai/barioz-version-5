@@ -49,7 +49,7 @@ const dt = (iso) => (iso ? new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, day:
 
 let me = null;
 let pub = null;
-let tab = 'today';
+let tab = location.hash === '#coach' ? 'coach' : 'today';
 const can = (p) => me?.perms?.includes(p);
 const readOnly = () => !!me?.readOnly;
 
@@ -71,7 +71,7 @@ function loginView() {
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   }) },
   h('h1', { text: 'Espace équipe', style: 'font-size:1.8rem' }),
-  h('p', { class: 'muted', text: 'Réservé à l’équipe du foyer, aux dameurs et aux bénévoles.' }),
+  h('p', { class: 'muted', text: 'Foyer, dameurs, bénévoles et coachs.' }),
   err,
   h('label', { class: 'f' }, 'E-mail', h('input', { type: 'email', name: 'email', autocomplete: 'username', required: true })),
   h('label', { class: 'f' }, 'Mot de passe', h('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true })),
@@ -401,9 +401,98 @@ async function auditView() {
     h('tbody', {}, ...log.map((l) => h('tr', {}, h('td', { class: 'mini', text: dt(l.at) }), h('td', { text: l.by }), h('td', { text: l.action }), h('td', { class: 'mini', text: l.detail })))))));
 }
 
+// La fiche ne modifie jamais les ouvertures. On relit le bulletin public, même pour l’admin.
+async function coachView() {
+  const [{plan}, live] = await Promise.all([api('GET','/coach'),api('GET','/public')]);
+  const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:TZ}).format(new Date());
+  const activities = {classique:'Ski classique',skating:'Skating',raquettes:'Raquettes'};
+  const field = (name,type,value,attrs={})=>h('input',{name,type,value,required:true,...attrs});
+  const label = (text,input)=>h('label',{class:'f'},text,input);
+  const day = field('date','date',plan?.date || today());
+  const start = field('time','time',plan?.time || '10:00');
+  const duration = field('minutes','number',plan?.minutes || 90,{min:15,max:480});
+  const size = field('count','number',plan?.count || 1,{min:1,max:150});
+  const activity = h('select',{name:'activity'},Object.entries(activities).map(([value,text])=>h('option',{value,text,selected:plan?.activity===value})));
+  const trail = h('select',{name:'trail'});
+  const goal = field('goal','text',plan?.goal || '',{required:false,maxlength:180,placeholder:'Ex. Travailler la glisse, sans noms de participants'});
+  const summary = h('p',{class:'coach-summary'});
+  const note = h('p',{class:'notice',role:'status'});
+  const check = h('button',{class:'btn btn--ghost',type:'button',text:'Actualiser les conditions',onclick:guard(async()=>{
+    check.disabled=true;
+    try {
+      const current = await api('GET','/public');
+      Object.assign(live,current);
+      preview();
+      toast('Bulletin consulté');
+    } finally {check.disabled=false;}
+  })});
+  const feedback = h('p',{class:'hint',role:'status',text:plan?'Fiche enregistrée le '+dt(plan.updatedAt):'Fiche privée · Une sortie par compte'});
+  const reset = h('button',{class:'btn btn--ghost',type:'button',text:'Effacer la fiche',hidden:!plan});
+  const save = h('button',{class:'btn btn--ember',type:'submit',text:'Enregistrer'});
+  const copy = h('button',{type:'button',class:'btn',text:'Copier pour le groupe'});
+  const form = h('form',{class:'card stack coach'},
+    h('h1',{text:'Ma sortie de groupe'}),
+    h('div',{class:'grid2'},label('Jour',day),label('Départ du foyer',start),label('Durée en minutes',duration),label('Participants',size),label('Activité',activity),label('Parcours envisagé',trail)),
+    label('Objectif de la séance',goal),note,
+    h('div',{class:'row'},check,h('a',{href:'/conditions',target:'_blank',rel:'noopener',text:'Bulletin complet ↗'})),
+    summary,feedback,h('div',{class:'row'},save,copy,reset));
+  const options = id => {
+    const kind = activity.value==='raquettes'?'raquette':'ski';
+    trail.replaceChildren(h('option',{value:'',text:'À choisir sur place'}),...live.trails.filter(t=>t.kind===kind).map(t=>h('option',{value:t.id,text:t.num+' · '+t.name,selected:t.id===id})));
+  };
+  function preview() {
+    const t=live.trails.find(t=>t.id===trail.value);
+    const b=live.bulletin;
+    const valid = day.value===today() && (!b || (b.current && b.date===today() && Date.now()<b.nextCheck));
+    const nOpen = live.trails.filter(row=>row.kind===(activity.value==='raquettes'?'raquette':'ski') && row.status==='open').length;
+    const open=valid && t?.status==='open' && live.conditions.season!=='closed';
+    const end=start.valueAsNumber/60000+duration.valueAsNumber;
+    const limit=activity.value!=='raquettes' && (start.value<'09:00'||end>1020);
+    note.textContent = limit ? 'Ski hors horaires. Prévoyez la séance entre 9 h et 17 h.' :
+      !valid ? (day.value!==today() ? 'Vérifiez les ouvertures le jour de la sortie.' : 'Bulletin à actualiser. Vérifiez les conditions avant de partir.') : !t ? (nOpen===1?'Une ouverture confirmée aujourd’hui.':nOpen+' ouvertures confirmées aujourd’hui.') :
+      open ? 'Ouverture confirmée au dernier bulletin'+(b?' · '+dt(b.checked):'') : 'Ouverture non confirmée. Choisissez un autre parcours ou consultez le foyer.';
+    note.classList.toggle('alert',limit || !!t && valid && !open);
+    const finish = Number.isFinite(end) && end<1440 ? String(Math.floor(end/60)).padStart(2,'0')+'h'+String(end%60).padStart(2,'0') : 'à préciser';
+    summary.textContent = [activities[activity.value]+' au Barioz · '+day.value.split('-').reverse().join('/'),
+      'Rendez-vous au foyer à '+start.value.replace(':','h')+' · Fin prévue à '+finish,
+      size.value+' participant'+(size.value==='1'?'':'s'),goal.value.trim(),
+      t && !limit && open ? 'Parcours prévu · '+t.name : 'Parcours à confirmer sur place',
+      location.origin+'/conditions'].filter(Boolean).join('\n');
+    copy.disabled=limit || end>=1440;
+  }
+  options(plan?.trail); preview();
+  activity.addEventListener('change',()=>{options('');preview()});
+  form.addEventListener('input',()=>{feedback.textContent='Modifications non enregistrées';preview()});
+  copy.addEventListener('click',guard(async()=>{
+    preview();
+    if (!form.reportValidity() || copy.disabled) return;
+    await navigator.clipboard.writeText(summary.textContent);
+    toast('Résumé copié');
+  }));
+  form.addEventListener('submit',guard(async e=>{
+    e.preventDefault();
+    const body=Object.fromEntries(new FormData(form));
+    const submitted=JSON.stringify(body);
+    body.count=Number(body.count);body.minutes=Number(body.minutes);
+    save.disabled=true;
+    try {
+      const result=await api('PUT','/coach',body);
+      if (JSON.stringify(Object.fromEntries(new FormData(form)))===submitted) feedback.textContent='Fiche enregistrée le '+dt(result.plan.updatedAt);
+      reset.hidden=false;
+    }finally{save.disabled=false}
+  }));
+  reset.addEventListener('click',guard(async()=>{
+    if(!confirm('Effacer votre fiche de sortie ?'))return;
+    await api('DELETE','/coach');await render();
+  }));
+  const timer=setInterval(()=>{if(!form.isConnected)clearInterval(timer);else preview()},30000);
+  return form;
+}
+
 // ---------------- structure ----------------
 const TABS = [
   { id: 'today', label: 'Aujourd’hui', show: () => ['conditions.season', 'conditions.snowFoyer', 'conditions.snowRefuge', 'conditions.measures', 'conditions.avalanche', 'conditions.message', 'trails.status', 'trails.groomed'].some(can), view: todayView },
+  { id:'coach',label:'Coach',show:()=>can('coach.plan') && !readOnly(),view:coachView },
   { id: 'events', label: 'Événements', show: () => can('events.edit'), view: eventsView },
   { id: 'tarifs', label: 'Tarifs', show: () => can('tarifs.edit'), view: tarifsView },
   { id: 'settings', label: 'Infos du site', show: () => can('settings.edit'), view: settingsView },
@@ -430,13 +519,13 @@ async function render() {
     const j = keys[e.key] === 'first' ? 0 : keys[e.key] === 'last' ? tabs.length - 1 : (i + keys[e.key] + tabs.length) % tabs.length;
     tab = tabs[j].id; render().then(() => document.getElementById(`tab-${tab}`)?.focus());
   });
-  const content = h('div', { id: 'tab-content', role: 'tabpanel', 'aria-labelledby': tab ? `tab-${tab}` : null });
+  const content = h('div', { id: 'tab-content', role: tabs.length>1?'tabpanel':null, 'aria-labelledby': tabs.length>1 && tab ? `tab-${tab}` : null });
   const top = h('div', { class: 'adm-top' },
     h('a', { class: 'brand', href: '/' }, h('span', { class: 'brand__text' }, h('strong', { text: 'Espace Nordique du Barioz' }), h('span', { text: 'Espace équipe' }))),
     h('div', { class: 'adm-top__who' }, h('b', { text: me.user?.name }), `${me.user?.roleLabel} · `, h('a', { href: '#', text: 'Se déconnecter', onclick: guard(async (e) => { e.preventDefault(); await api('POST', '/logout'); me = null; await boot(); }) })));
   const demo = readOnly() ? h('p', { class: 'notice demo', role: 'status', text: 'Mode démonstration : vous voyez l’espace équipe comme un administrateur, mais rien ne peut être modifié.' }) : null;
   const nav = !tabs.length ? h('p', { class: 'notice', text: 'Votre rôle n’a encore aucune autorisation. Demandez à un administrateur.' }) : tabs.length > 1 ? bar : null;
-  const info = pub.mode === 'official-source' ? h('p', {class:'notice', text:'Mode indépendant · Les ouvertures et les mesures saisies ici restent internes. Le site public utilise le bulletin officiel toutes les deux heures.'}) : null;
+  const info = pub.mode === 'official-source' && tab==='today' ? h('p', {class:'notice', text:'Saisies internes. Le site public reprend le bulletin officiel toutes les 30 min.'}) : null;
   app.replaceChildren(...[top, demo, info, nav, content].filter(Boolean));
   const t = tabs.find((x) => x.id === tab);
   if (t) { try { content.replaceChildren(await t.view()); } catch (e) { content.replaceChildren(h('p', { class: 'notice alert', text: e.message })); } }

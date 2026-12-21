@@ -1,8 +1,14 @@
 ## Guide indépendant du Barioz
 
 Installer Node 22 ou plus récent et lancer `npm ci`, puis `npm test` et `npm run dev`. Le serveur local génère des comptes de démonstration. Ne jamais exposer ce serveur en production.
+### Suivi et espace coach
 
-Par défaut, le site public lit https://espacenordiquedubarioz.fr/enneigement via le serveur. Le workflow Bulletin appelle l’API à la minute 07 de chaque heure paire UTC. Le premier visiteur de chaque créneau peut aussi déclencher la lecture. Redis garde un bulletin séparé des données de l’équipe. Après erreur, un nouvel essai est possible après dix minutes. Le site masque les ouvertures si la lecture échoue ou si la date diffère du jour à Paris. Les cases vides ne confirment aucune ouverture. La date de damage concerne le domaine.
+La date du bulletin vient du foyer. L’heure de vérification correspond à la lecture par le serveur. Le changement détecté correspond à la première lecture où les données extraites diffèrent de la lecture réussie précédente. Le premier relevé établit la référence. Une erreur conserve la date du changement précédent et masque les ouvertures. Les créneaux commencent à 00 et 30 minutes. Une visite peut donc rafraîchir la source avant le passage programmé.
+
+Dans Équipe & droits, choisir le rôle Coach pour un compte dédié. Ce rôle peut préparer sa propre séance dans /admin#coach. Un administrateur dispose aussi de sa propre fiche. Une fiche par compte, sans liste nominative. L’enregistrement remplace la fiche du compte. Le bouton Copier ne transmet aucun message. Les parcours restent à confirmer le jour de la séance.
+
+
+Par défaut, le site public lit https://espacenordiquedubarioz.fr/enneigement via le serveur. Le workflow Bulletin appelle l’API aux minutes 04 et 34 de chaque heure UTC. Le premier visiteur de chaque créneau peut aussi déclencher la lecture. Redis garde un bulletin séparé des données de l’équipe. Après erreur, un nouvel essai est possible après dix minutes. Le site masque les ouvertures si la lecture échoue ou si la date diffère du jour à Paris. Les cases vides ne confirment aucune ouverture. La date de damage concerne le domaine.
 
 Si le contrôle GitHub échoue, comparer les colonnes, les noms et la date du bulletin avec `lib/bulletin.js`, puis tester via `npm test`. En cas de changement de domaine, adapter le workflow et SITE_URL. Surveiller les exécutions programmées, notamment en période d’inactivité du dépôt.
 

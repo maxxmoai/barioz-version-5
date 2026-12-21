@@ -602,3 +602,60 @@ html:has(.nav.open) .dock {display:none}
 .zoom-controls button {border:0;border-radius:50%;width:46px;height:46px;font-size:1.6rem;cursor:pointer;background:white;color:#082623}
 .zoom-controls button:disabled {opacity:.55;cursor:default}
 html:has(dialog[open]) {overflow:hidden}
+
+/* Le bulletin complet reste sur la page des conditions. */
+body:is(.page-home,.page-conditions) .statusbar {display:none}
+.page-home .hero__bg .photo {object-position:55% 57%}
+.page-home .section--tight + .section {padding-top:38px}
+.page-home .board__foot {font-size:.92rem}
+.page-conditions .page-head .photo {object-position:center 92%}
+.page-foyer .page-head .photo {object-position:center 74%}
+.page-refuge .page-head .photo {object-position:center 64%}
+.simple-head {background:var(--tint)}
+.simple-head::after {display:none}
+.simple-head .page-head__in {padding-block:clamp(28px,4vw,48px)}
+.simple-head .kicker {color:var(--accent-text);margin-bottom:12px}
+.simple-head h1 {color:var(--head);max-width:100%;margin-bottom:0}
+.simple-head .lead {color:var(--text-2);max-width:54ch;margin-top:12px}
+.page-evenements .simple-head .wrap {max-width:880px}
+.page-soirees .simple-head {background:#143932}
+.page-soirees .simple-head h1 {color:white}
+.page-soirees .simple-head .lead {color:#ebf1ed}
+.page-soirees .simple-head .kicker {color:#ffcca3}
+.page-acces h1 {font-size:clamp(2.4rem,5vw,4rem);margin-bottom:32px}
+.region-layout {display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:clamp(28px,6vw,88px);margin-bottom:48px}
+.journey {display:grid;gap:12px}
+.journey h2 {font-size:clamp(1.55rem,3vw,2rem);margin:0}
+.journey p {margin:0 0 8px}
+.journey label {font-weight:700}
+.journey select {font:inherit;width:100%;padding:12px;border:1px solid var(--muted);background:var(--surface);color:var(--head);border-radius:12px}
+.region {margin:0;background:#eef3ec;overflow:hidden;border-radius:20px;border:1px solid var(--line);color:#163d34}
+.region svg {width:100%;max-height:490px}
+.region figcaption {font-size:.86rem;text-align:center;padding:12px;background:#dce9df}
+.valley,.local-road {fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:#658878;stroke-width:6}
+.local-road {stroke-width:3;stroke:#739987}
+.towns {font:700 20px var(--sans);fill:#143931}
+.towns text,.massif {paint-order:stroke;stroke:#eef3ec;stroke-width:5px}
+.towns circle {stroke:white;stroke-width:2px}
+.towns .selected {fill:#a03310}
+.towns .selected circle {r:10px;stroke-width:3px}
+.massif {font:italic 21px var(--serif);fill:#37604e;stroke:#d0e4d7}
+@media(max-width:800px){
+ .region-layout {grid-template-columns:1fr;margin-bottom:30px}
+ .journey {gap:9px}
+ .page-acces h1 {margin-bottom:20px}
+ .region figcaption {font-size:.8rem}
+ .page-home .hero-layout {padding-block:36px 22px}
+ .page-home .hero__bg .photo {object-position:50% 50%}
+ .page-home .hero::after {background:linear-gradient(180deg,#0b252a95,#0c2123aa 42%,#09212422)}
+ .page-home .kicker {text-shadow:0 1px 5px #000}
+}
+.postal {margin-top:24px;color:var(--muted)}
+.postal summary {cursor:pointer;padding:10px 0}
+@media(max-width:800px){
+ .page-acces .journey .legend,.page-acces .journey [data-osm] {font-size:.92rem}
+ .page-acces .journey {display:contents}
+ .page-acces .region-layout {gap:12px}
+ .page-acces .region {grid-row:6}
+ .page-acces .journey h2,.page-acces .journey p {margin:0}
+}

@@ -63,7 +63,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
     page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) errs.push(`HTTP ${r.status()} ${r.url()}`); });
     await stub(page);
     await page.goto(base + p, { waitUntil: 'networkidle' });
-    await page.waitForSelector('[data-status-bar]:not([hidden])');
+    await page.waitForFunction(() => !document.querySelector('[data-status-text]').textContent.includes('Chargement'));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 1) errs.push(`débordement horizontal de ${overflow}px`);
     if (!(await page.locator('h1').count())) errs.push('pas de <h1>');
@@ -127,6 +127,29 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   await page.close();
 }
 
+{
+  const page = await loginAs('coach');
+  await page.waitForSelector('.coach');
+  assert.equal(await page.locator('.tabs').count(),0);
+  await page.selectOption('[name=activity]','raquettes');
+  await page.selectOption('[name=trail]','r2');
+  await page.fill('[name=count]','12');
+  await page.click('button:has-text("Actualiser les conditions")');
+  await page.fill('[name=goal]','Travail du rythme');
+  await page.click('.coach button[type=submit]');
+  await page.waitForSelector('text=Fiche enregistrée le');
+  await page.reload();
+  await page.waitForSelector('.coach');
+  assert.equal(await page.inputValue('[name=count]'),'12');
+  assert.equal(await page.inputValue('[name=trail]'),'r2');
+  await page.selectOption('[name=activity]','skating');
+  assert.equal(await page.inputValue('[name=trail]'),'');
+  await page.fill('[name=time]','16:45');
+  assert.ok(await page.locator('button:has-text("Copier pour le groupe")').isDisabled());
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.close();
+  ok('coach : sauvegarde, relecture, parcours et horaires');
+}
 // ---- espace équipe : dameur ----
 async function loginAs(who, viewport = { width: 390, height: 844 }) {
   const page = await browser.newPage({ viewport });
@@ -167,7 +190,7 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
 {
   const page = await loginAs('admin', { width: 1280, height: 900 });
   const tabs = await page.locator('.tabs button').allInnerTexts();
-  assert.deepEqual(tabs, ['Aujourd’hui', 'Événements', 'Tarifs', 'Infos du site', 'Équipe & droits', 'Journal']);
+  assert.deepEqual(tabs, ['Aujourd’hui', 'Coach', 'Événements', 'Tarifs', 'Infos du site', 'Équipe & droits', 'Journal']);
   await page.click('button:has-text("Équipe & droits")');
   await page.waitForSelector('text=Table des autorisations');
   await page.screenshot({ path: path.join(shots, 'desktop-admin-equipe.png'), fullPage: true });
@@ -237,6 +260,9 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   await page.keyboard.press('Escape');
   ok('pistes : image, zoom et téléchargement PDF');
   await page.goto(`${base}/acces`, { waitUntil: 'networkidle' });
+  await page.selectOption('#origin','Grenoble');
+  assert.equal(new URL(await page.getAttribute('[data-directions]','href')).searchParams.get('origin'),'Grenoble, France');
+  assert.equal(await page.locator('.region .selected').getAttribute('data-city'),'Grenoble');
   const src = await page.locator('.map iframe').getAttribute('src');
   assert.match(src, /openstreetmap\.org\/export\/embed\.html\?bbox=.*marker=45\.33/);
   await page.click('.map__tabs button:has-text("Refuge")');

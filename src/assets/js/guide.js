@@ -128,7 +128,18 @@ document.addEventListener(
       [settings.lat, settings.lng].every((v) => Number.isFinite(Number(v)))
     ) {
       const { lat, lng } = settings;
-      directions.href = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
+      const origin = document.querySelector('#origin');
+      const chooseCity = () => {
+        const url = new URL('https://www.google.com/maps/dir/');
+        url.searchParams.set('api','1');
+        url.searchParams.set('destination',lat+','+lng);
+        url.searchParams.set('travelmode','driving');
+        if (origin.value) url.searchParams.set('origin',origin.value+', France');
+        directions.href = url.href;
+        document.querySelectorAll('[data-city]').forEach(g=>g.classList.toggle('selected',g.dataset.city===origin.value));
+      };
+      origin.addEventListener('change',chooseCity);
+      chooseCity();
       document.querySelector('[data-osm]').href =
         'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lng + '#map=16/' + lat + '/' + lng;
     }
