@@ -7,6 +7,7 @@ import { mkdtempSync } from 'node:fs';
 process.env.DATA_FILE = path.join(mkdtempSync(path.join(os.tmpdir(), 'barioz-')), 'db.json');
 process.env.SETUP_TOKEN = 'test-setup';
 delete process.env.VERCEL;
+process.env.BARIOZ_MODE = 'team';
 const { handle, seedDemoUsers } = await import('../lib/api.js');
 await seedDemoUsers();
 

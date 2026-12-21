@@ -1,3 +1,17 @@
+## Guide indépendant du Barioz
+
+Installer Node 22 ou plus récent et lancer `npm ci`, puis `npm test` et `npm run dev`. Le serveur local génère des comptes de démonstration. Ne jamais exposer ce serveur en production.
+
+Par défaut, le site public lit https://espacenordiquedubarioz.fr/enneigement via le serveur. Le workflow Bulletin appelle l’API à la minute 07 de chaque heure paire UTC. Le premier visiteur de chaque créneau peut aussi déclencher la lecture. Redis garde un bulletin séparé des données de l’équipe. Après erreur, un nouvel essai est possible après dix minutes. Le site masque les ouvertures si la lecture échoue ou si la date diffère du jour à Paris. Les cases vides ne confirment aucune ouverture. La date de damage concerne le domaine.
+
+Si le contrôle GitHub échoue, comparer les colonnes, les noms et la date du bulletin avec `lib/bulletin.js`, puis tester via `npm test`. En cas de changement de domaine, adapter le workflow et SITE_URL. Surveiller les exécutions programmées, notamment en période d’inactivité du dépôt.
+
+Avant toute reprise par le foyer, vérifier les comptes, tarifs, événements, horaires, autorisations de diffusion et données internes. Pour réactiver les saisies de conditions de l’équipe, définir BARIOZ_MODE=team puis redéployer et adapter la mention de guide indépendant. Les tarifs et événements restent gérés localement dans les deux modes.
+
+---
+
+Documentation historique du projet initial
+
 # Espace Nordique du Barioz — site + espace équipe
 
 Refonte complète de espacenordiquedubarioz.fr : site public (10 pages) et **espace équipe** (`/admin`) où le dameur, l'équipe du foyer et les bénévoles mettent à jour l'état des pistes, la neige, les événements, etc., chacun selon ses droits.

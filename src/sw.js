@@ -1,5 +1,5 @@
 // Service worker : le site reste utilisable avec un réseau faible ou coupé (conditions du jour = dernière version connue).
-// - /api/public : réseau d'abord (4 s), sinon dernière réponse en cache
+// - /api/public : réseau uniquement, les ouvertures expirent
 // - pages : réseau d'abord (4 s), sinon cache, sinon accueil
 // - /assets : cache d'abord, rafraîchi en arrière-plan
 // Jamais en cache : /admin, le reste de l'API, tout ce qui n'est pas GET ou vient d'un autre site.
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(req.url);
   if (u.origin !== location.origin) return;
   if (u.pathname.startsWith('/admin')) return;
-  if (u.pathname === '/api/public' && !u.searchParams.has('fresh')) { e.respondWith(networkFirst(req, 4000)); return; }
+
   if (u.pathname.startsWith('/api/')) return;
   if (u.pathname.startsWith('/assets/')) { e.respondWith(cacheFirst(req)); return; }
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, 4000));

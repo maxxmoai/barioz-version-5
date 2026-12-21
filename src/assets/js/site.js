@@ -72,13 +72,13 @@ $$('[data-video]').forEach((box) => {
   });
 });
 
-// ----- données : 6 s maximum, puis dernière version connue (réseau faible en station) -----
-const CACHE_KEY = 'bz:public:v1';
+// ----- données : 9,5 s maximum, puis dernière version connue (réseau faible en station) -----
+const CACHE_KEY = 'bz:public:v2';
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { return null; } };
 let data;
 let staleAt = null;
 try {
-  const r = await fetch('/api/public', { signal: AbortSignal.timeout(6000) });
+  const r = await fetch('/api/public', { signal: AbortSignal.timeout(9500) });
   if (!r.ok) throw new Error(r.status);
   data = await r.json();
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* stockage indisponible : sans importance */ }
@@ -88,6 +88,7 @@ try {
   else $$('[data-fallback]').forEach((el) => { el.hidden = false; });
 }
 if (!data) {
+  for (const el of $$('[data-groomed],[data-card-title]')) el.textContent = 'Bulletin indisponible';
   const bar = $('[data-status-bar]');
   if (bar) { $('[data-status-dot]', bar).className = 'dot'; $('[data-status-text]', bar).textContent = 'Conditions indisponibles pour le moment. Appelez le foyer.'; }
 }
@@ -181,6 +182,23 @@ const stat = (v, unit, label, src) => h('div', { class: 'stat' },
 if (data) {
   const { conditions: c, trails, events, tarifs, settings: s, snowStates } = data;
 
+  const b = data.bulletin;
+  const parisDate = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date());
+  const expired = () => b && (b.date !== parisDate() || Date.now() - b.checked >= 7200000);
+  if (b && (expired() || staleAt)) {
+    b.current = false;
+    b.damage = null;
+    Object.assign(c, {season:'waiting', snowFoyer:null, snowRefuge:null, airTemp:null, snowTemp:null, humidity:null, avalancheRisk:null, snowStates:[]});
+    trails.forEach(t => { t.status = 'unknown'; });
+  }
+  if (b && b.current) {
+    const recheck = () => { if (!document.hidden && expired()) location.reload(); };
+    setInterval(recheck, 60000);
+    document.addEventListener('visibilitychange', recheck);
+  }
+  const stamp = b ? new Date(b.checked).toLocaleString('fr-FR',{timeZone:TZ,dateStyle:'short',timeStyle:'short'}) : '';
+  const detail = b ? [b.date && 'Bulletin du '+b.date.split('-').reverse().join('/'), 'Vérification le '+stamp, 'Toutes les 2 h'].filter(Boolean).join(' · ') : '';
+
   // textes / liens liés aux réglages
   $$('[data-bind]').forEach((el) => { if (s[el.dataset.bind]) el.textContent = s[el.dataset.bind]; });
   $$('[data-bind-tel]').forEach((el) => { el.href = `tel:${(s.phone || '').replace(/[^\d+]/g, '')}`; });
@@ -194,14 +212,16 @@ if (data) {
   const raq = trails.filter((t) => t.kind === 'raquette');
   const openSki = ski.filter((t) => t.status === 'open').length;
   const openRaq = raq.filter((t) => t.status === 'open').length;
-  const seasonLabel = { open: 'Saison ouverte', partial: 'Ouverture partielle', closed: 'Saison non ouverte' }[c.season] || '';
+  const seasonLabel = b ? (b.current ? 'Ouvertures du jour' : b.error || staleAt ? 'Bulletin indisponible' : 'En attente du bulletin du jour') : { open: 'Saison ouverte', partial: 'Ouverture partielle', closed: 'Saison non ouverte' }[c.season] || '';
 
   // bandeau haut de page
   const bar = $('[data-status-bar]');
   if (bar) {
     $('[data-status-dot]', bar).className = `dot ${c.season}`;
     const bits = [seasonLabel];
-    if (c.season !== 'closed') {
+    if (b?.current) {
+      bits.push('Ski · '+openSki, 'Raquettes · '+openRaq);
+    } else if (!b && c.season !== 'closed') {
       bits.push(`${openSki}/${ski.length} pistes de ski ouvertes`);
       if (c.lastGroomedAt) bits.push(`damage ${when(c.lastGroomedAt)}`);
     }
@@ -221,26 +241,36 @@ if (data) {
     $('[data-card-title]', card).textContent = seasonLabel;
     $('[data-card-dot]', card).className = `dot ${c.season}`;
     const grid = $('[data-card-grid]', card);
-    if (c.season === 'closed') grid.replaceChildren();
+    if (c.season === 'closed' || c.season === 'waiting') grid.replaceChildren();
     else grid.replaceChildren(
-      stat(c.snowFoyer, 'cm', 'Neige au foyer (1450 m)', c.sources?.snowFoyer),
-      stat(c.snowRefuge, 'cm', 'Neige au refuge (1700 m)', c.sources?.snowRefuge),
+      stat(c.snowFoyer, 'cm', 'Neige au foyer (1 450 m)', c.sources?.snowFoyer),
+      stat(c.snowRefuge, 'cm', 'Neige au refuge (1 700 m)', c.sources?.snowRefuge),
       stat(openSki, `/${ski.length}`, 'Pistes de ski ouvertes'),
       stat(openRaq, `/${raq.length}`, 'Itinéraires raquette ouverts'),
     );
-    $('[data-card-foot]', card).textContent = c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.';
+    $('[data-card-foot]', card).textContent = detail || (c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.');
   }
 
   // page conditions
   const full = $('[data-conditions]');
   if (full) {
     $('[data-cond-stats]').replaceChildren(
-      stat(c.snowFoyer, 'cm', 'Hauteur de neige au foyer (1450 m)', c.sources?.snowFoyer),
-      stat(c.snowRefuge, 'cm', 'Hauteur de neige au refuge (1700 m)', c.sources?.snowRefuge),
+      stat(c.snowFoyer, 'cm', 'Hauteur de neige au foyer (1 450 m)', c.sources?.snowFoyer),
+      stat(c.snowRefuge, 'cm', 'Hauteur de neige au refuge (1 700 m)', c.sources?.snowRefuge),
       stat(c.airTemp, '°C', 'Température de l’air', c.sources?.airTemp),
       stat(c.snowTemp, '°C', 'Température de la neige'),
       stat(c.humidity, '%', 'Humidité de l’air', c.sources?.humidity),
     );
+    if (b) {
+      const stats = $('[data-cond-stats]');
+      [...stats.children].forEach((el,i) => {
+        if ([c.snowFoyer,c.snowRefuge,c.airTemp,c.snowTemp,c.humidity][i] == null) el.remove();
+      });
+      if (!b.current) {
+        $('[data-risk]').parentElement.hidden = true;
+        $('[data-snow-states]').hidden = true;
+      }
+    }
     if (Object.values(c.sources || {}).includes('meteo')) {
       const note = h('p', { class: 'legend', text: 'Les valeurs marquées « estimation météo » sont calculées automatiquement par un modèle météo (coordonnées du col) en attendant la mesure du dameur ; elles peuvent différer du terrain.' });
       $('[data-cond-stats]').after(note);
@@ -256,7 +286,12 @@ if (data) {
     if (states) states.replaceChildren(...(c.snowStates?.length ? c.snowStates.map((k) => h('span', { class: 'chip', text: snowStates[k] || k })) : [h('span', { class: 'muted', text: 'État de la neige non renseigné.' })]));
     $('[data-groomed]').textContent = c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}` : 'Aucun damage enregistré pour le moment';
     $('[data-updated]').textContent = c.updatedAt ? `Informations mises à jour ${when(c.updatedAt)}.` : '';
-    $('[data-season]').textContent = seasonLabel;
+    if (b) {
+      $('[data-groomed]').textContent = b.damage || (b.current ? 'Ouvertures confirmées par le bulletin du jour' : 'Vérifiez le bulletin officiel avant votre départ.');
+      $('[data-updated]').textContent = detail;
+      if (b.current) $('[data-season]').textContent = 'Neige et conditions';
+    }
+    if (!b?.current) $('[data-season]').textContent = seasonLabel;
     $('[data-season-dot]').className = `dot ${c.season}`;
 
   }
@@ -268,9 +303,17 @@ if (data) {
       h('span', { class: 'trail__name' }, t.name,
         t.kind === 'ski' && t.status === 'open' && t.groomedAt ? h('span', { class: 'trail__sub', text: `damée ${when(t.groomedAt)}` }) : null,
         t.note ? h('span', { class: 'trail__sub', text: t.note }) : null),
-      h('span', { class: `badge ${t.status}`, text: t.status === 'open' ? 'Ouverte' : 'Fermée' }));
-    $('[data-trails-ski]')?.replaceChildren(...ski.map(row));
-    $('[data-trails-raq]')?.replaceChildren(...raq.map(row));
+      t.status === 'unknown' ? null : h('span', { class: `badge ${t.status}`, text: t.status === 'open' ? (t.kind === 'ski' ? 'Ouverte' : 'Ouvert') : 'Fermée' }));
+    for (const [selector,list] of [['[data-trails-ski]',ski],['[data-trails-raq]',raq]]) {
+      const root = $(selector);
+      if (!root) continue;
+      const visible = full ? list.filter(t => t.status === 'open') : list;
+      root.replaceChildren(...visible.map(row));
+      if (full) {
+        root.previousElementSibling.append(h('span',{class:'total',text:String(visible.length)}));
+        if (!visible.length) root.append(h('li',{class:'muted',text:'Aucune ouverture confirmée pour le moment.'}));
+      }
+    }
   }
 
   // tarifs

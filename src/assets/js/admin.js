@@ -435,7 +435,8 @@ async function render() {
     h('div', { class: 'adm-top__who' }, h('b', { text: me.user?.name }), `${me.user?.roleLabel} · `, h('a', { href: '#', text: 'Se déconnecter', onclick: guard(async (e) => { e.preventDefault(); await api('POST', '/logout'); me = null; await boot(); }) })));
   const demo = readOnly() ? h('p', { class: 'notice demo', role: 'status', text: 'Mode démonstration : vous voyez l’espace équipe comme un administrateur, mais rien ne peut être modifié.' }) : null;
   const nav = !tabs.length ? h('p', { class: 'notice', text: 'Votre rôle n’a encore aucune autorisation. Demandez à un administrateur.' }) : tabs.length > 1 ? bar : null;
-  app.replaceChildren(...[top, demo, nav, content].filter(Boolean));
+  const info = pub.mode === 'official-source' ? h('p', {class:'notice', text:'Mode indépendant · Les ouvertures et les mesures saisies ici restent internes. Le site public utilise le bulletin officiel toutes les deux heures.'}) : null;
+  app.replaceChildren(...[top, demo, info, nav, content].filter(Boolean));
   const t = tabs.find((x) => x.id === tab);
   if (t) { try { content.replaceChildren(await t.view()); } catch (e) { content.replaceChildren(h('p', { class: 'notice alert', text: e.message })); } }
   if (readOnly()) lockAll(content);

@@ -1,0 +1,17 @@
+name: Vérification du bulletin
+on:
+  schedule:
+    - cron: '7 */2 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Actualiser le cache et contrôler la lecture
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 25 --retry 2 \
+            "https://barioz-version-5.vercel.app/api/public?check=$GITHUB_RUN_ID" |
+            jq -e 'if .mode == "team" then true else .bulletin | .error == false and .checked > (now - 7200)*1000 end'

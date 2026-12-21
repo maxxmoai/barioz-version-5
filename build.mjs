@@ -9,7 +9,7 @@ import { seedSettings } from './lib/seed.js';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(root, 'src');
 const dist = path.join(root, 'dist');
-const SITE = (process.env.SITE_URL || 'https://espacenordiquedubarioz.fr').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://barioz-version-5.vercel.app').replace(/\/$/, '');
 
 const read = (p) => fs.readFile(p, 'utf8');
 const exists = async (p) => !!(await fs.stat(p).catch(() => null));
