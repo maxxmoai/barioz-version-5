@@ -112,7 +112,7 @@ if (!data) {
 if ('serviceWorker' in navigator && !navigator.webdriver) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 // ----- aperçu agrandi (image ou carte) -----
-function lightbox(src, alt, plan = false) {
+function lightbox(src, alt) {
   const dlg = h('dialog', { class: 'lightbox', 'aria-label': alt });
   const close = h('button', { type: 'button', class: 'lightbox__x', 'aria-label': 'Fermer', text: '✕' });
   close.addEventListener('click', () => dlg.close());
@@ -120,7 +120,7 @@ function lightbox(src, alt, plan = false) {
   dlg.addEventListener('close', () => dlg.remove());
   const picture = h('img', {src,alt});
   dlg.append(close);
-  if (plan) {
+  {
     const viewport = h('div',{class:'plan-window',tabindex:'0',role:'region','aria-label':'Plan défilant'},picture);
     const levels = ['fit','double','detail'];
     let level = 0;
@@ -141,34 +141,135 @@ function lightbox(src, alt, plan = false) {
     less.addEventListener('click',()=>change(-1));
     more.addEventListener('click',()=>change(1));
     dlg.append(viewport,h('div',{class:'zoom-controls'},less,scale,more));
-  } else dlg.append(picture);
+  }
   document.body.append(dlg);
   if (typeof dlg.showModal === 'function') dlg.showModal(); else window.open(src, '_blank', 'noopener');
 }
 
-// ----- webcam intégrée : image rafraîchie chaque minute, clic = agrandir, lien conservé -----
+// La photo déjà chargée reste figée pendant l'inspection.
+function inspectCamera(img, onClose) {
+  const parent = img.parentNode;
+  const dialog = h('dialog', { class: 'lightbox camera-view', 'aria-label': img.alt });
+  function button(text,label,action) {
+    const control=h('button',{type:'button',text,'aria-label':label,title:label,onclick:action});
+    // Certains navigateurs suppriment le premier clic après un geste à deux doigts.
+    control.addEventListener('touchend', e=>{
+      if(!e.cancelable || e.touches.length || e.changedTouches.length!==1)return;
+      e.preventDefault();
+      const finger=e.changedTouches[0];
+      if(document.elementFromPoint(finger.clientX,finger.clientY)===control)control.click();
+    },{passive:false});
+    return control;
+  }
+  const close = button('✕','Fermer',()=>dialog.close());
+  const stage = h('div', {class:'camera-stage', tabindex:0, role:'region', 'aria-label':'Image. Zoom avec plus et moins, déplacement avec les flèches.'}, img);
+  const less = button('−','Réduire',()=>zoom(scale/1.5));
+  const more = button('+','Agrandir',()=>zoom(scale*1.5));
+  const reset = button('100 %','Revenir à la vue entière',()=>zoom(1));
+  const status = h('output', {class:'sr'});
+  const controls = h('div',{class:'camera-tools'},less,reset,more,status);
+  const tip=h('span',{class:'camera-tip',text:'Pincez pour zoomer · Glissez pour explorer'});
+  dialog.append(h('div',{class:'camera-head'},h('strong',{text:'Crêt du Poulet'}),close),stage,h('div',{},tip,controls));
+  document.body.append(dialog);
+  let scale=1, x=0, y=0;
+  const pointers = new Map();
+  const clamp = (n,limit) => Math.max(-limit,Math.min(limit,n));
+  function draw(){
+    const w=stage.clientWidth, height=stage.clientHeight;
+    const fit=Math.min(w/img.naturalWidth,height/img.naturalHeight);
+    x=clamp(x,Math.max(0,(img.naturalWidth*fit*scale-w)/2));
+    y=clamp(y,Math.max(0,(img.naturalHeight*fit*scale-height)/2));
+    img.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+    stage.classList.toggle('magnified',scale>1);
+    less.disabled=scale<=1;
+    more.disabled=scale>=10;
+    const label=Math.round(scale*100)+' %';
+    if(reset.textContent!==label) reset.textContent=status.textContent=label;
+  }
+  // Conserver le point situé sous les doigts ou la souris.
+  function zoom(value, anchor={x:0,y:0}, target=anchor) {
+    const next=Math.max(1,Math.min(10,value));
+    x=target.x+(x-anchor.x)*next/scale;
+    y=target.y+(y-anchor.y)*next/scale;
+    scale=next;
+    draw();
+  }
+  function point(e){
+    const r=stage.getBoundingClientRect();
+    return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};
+  }
+  function gesture(){
+    const [a,b=a]=pointers.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+  }
+  stage.onpointerdown=e=>{
+    if(e.button!==0 || pointers.size>=2)return;
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,point(e));
+  };
+  stage.onpointermove=e=>{
+    if(!pointers.has(e.pointerId))return;
+    const before=gesture();
+    pointers.set(e.pointerId,point(e));
+    const after=gesture();
+    zoom(before.d>0?scale*after.d/before.d:scale,before,after);
+  };
+  stage.onlostpointercapture=stage.onpointercancel=stage.onpointerup=e=>pointers.delete(e.pointerId);
+  stage.ondblclick=e=>zoom(scale>1?1:2.5,point(e));
+  stage.addEventListener('wheel',e=>{
+    e.preventDefault();
+    zoom(scale*Math.exp(-e.deltaY*(e.deltaMode===0?0.002:0.05)),point(e));
+  },{passive:false});
+  dialog.onkeydown=e=>{
+    const actions={
+      '+':()=>zoom(scale*1.5),'=':()=>zoom(scale*1.5),'-':()=>zoom(scale/1.5),'0':()=>zoom(1),
+      ArrowLeft:()=>{x+=60},ArrowRight:()=>{x-=60},ArrowUp:()=>{y+=60},ArrowDown:()=>{y-=60}
+    };
+    if(e.ctrlKey||e.metaKey||!Object.hasOwn(actions,e.key))return;
+    e.preventDefault();actions[e.key]();draw();
+  };
+  const observer=new ResizeObserver(draw);
+  dialog.onclose=()=>{
+    observer.disconnect();
+    img.style.removeProperty('transform');
+    parent.prepend(img);
+    dialog.remove();
+    onClose();
+  };
+  dialog.showModal();
+  observer.observe(stage);
+  draw();
+}
+
+// ----- webcam intégrée -----
 function mountWebcam(root, s) {
   if (!s.webcamUrl) { root.hidden = true; return; }
   const src = () => `${s.webcamUrl}${s.webcamUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
   const img = h('img', { alt: 'Webcam du Crêt du Poulet', decoding: 'async', width: '1280', height: '720' });
-  const frame = h('button', { type: 'button', class: 'webcam__frame', 'aria-label': 'Agrandir la webcam' }, img);
-  const stamp = h('span', { class: 'webcam__stamp' });
+  const frame = h('button', { type: 'button', class: 'webcam__frame', 'aria-label': 'Agrandir la webcam', 'aria-haspopup':'dialog', disabled:true }, img);
+  const stamp = h('span', { class: 'webcam__stamp', title:'Heure de prise de vue inconnue' });
   const miss = h('div', { class: 'webcam__miss', hidden: true },
     h('strong', { text: 'Webcam momentanément indisponible' }),
     h('span', { text: 'L’image est fournie par un service extérieur. Réessayez dans quelques instants.' }));
-  const live = h('span', { class: 'webcam__live', text: 'Webcam', hidden:true });
-  const link = s.webcamPageUrl ? h('a', { class: 'btn btn--ghost sm', href: s.webcamPageUrl, rel: 'noopener', target: '_blank', text: 'Ouvrir la webcam ↗' }) : null;
+  let inspecting = false;
+  const enlarge = h('button', { type:'button', class:'btn sm', 'aria-haspopup':'dialog', text:'Agrandir', hidden:true });
   const refreshBtn = h('button', { type: 'button', class: 'btn btn--ghost sm', text: 'Actualiser' });
-  const load = () => { img.src = src(); };
+  const load = () => { if (!inspecting) img.src = src(); };
   img.addEventListener('load', () => {
-    miss.hidden = true; frame.hidden = false; live.hidden = false;
+    miss.hidden = true; frame.disabled = frame.hidden = enlarge.hidden = false;
     stamp.textContent = `Image chargée à ${fmtTime(new Date())}`;
   });
-  img.addEventListener('error', () => { frame.hidden = true; miss.hidden = false; live.hidden = true; stamp.textContent = ''; });
-  frame.addEventListener('click', () => lightbox(img.currentSrc || img.src, img.alt));
+  img.addEventListener('error', () => { frame.hidden = enlarge.hidden = true; miss.hidden = false; stamp.textContent = ''; });
+  function openCamera() {
+    if(inspecting || !img.naturalWidth)return;
+    inspecting = true;
+    inspectCamera(img,()=>{ inspecting=false; if(visible && !document.hidden)load(); });
+  }
+  frame.addEventListener('click',openCamera);
+  enlarge.addEventListener('click',openCamera);
   refreshBtn.addEventListener('click', load);
   root.classList.add('webcam');
-  root.replaceChildren(frame, miss, h('div', { class: 'webcam__bar' }, live, stamp, h('span', { class: 'webcam__acts' }, refreshBtn, link)));
+  root.replaceChildren(frame, miss, h('div', { class: 'webcam__bar' }, stamp, h('span', { class: 'webcam__acts' }, refreshBtn, enlarge)));
   // on ne charge (et ne rafraîchit) la webcam que si elle est à l'écran : moins de données sur réseau lent
   let visible = false; let started = false;
   const tick = () => { if (visible && !document.hidden) load(); };
@@ -187,7 +288,7 @@ function mountPlan(root, s) {
     srcset: local ? '/assets/img/photos/plan-pistes-800.webp 800w, /assets/img/photos/plan-pistes-1400.webp 1400w, /assets/img/photos/plan-pistes-2000.webp 2000w' : null,
     sizes: local ? '(min-width: 1240px) 1160px, 100vw' : null });
   const zoom = h('button', { type: 'button', class: 'plan__zoom', 'aria-label': 'Agrandir le plan des pistes' }, img);
-  zoom.addEventListener('click', () => lightbox(local ? '/assets/img/photos/plan-pistes-2000.webp' : img.src, img.alt, true));
+  zoom.addEventListener('click', () => lightbox(local ? '/assets/img/photos/plan-pistes-2000.webp' : img.src, img.alt));
   img.addEventListener('error', () => { root.replaceChildren(h('p', { class: 'muted', text: 'L’aperçu du plan est indisponible : utilisez le bouton de téléchargement (PDF) ci-dessus.' })); });
   root.replaceChildren(zoom, h('p', { class: 'legend', text: 'Cliquez sur le plan pour l’agrandir.' }));
 }

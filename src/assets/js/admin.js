@@ -78,8 +78,8 @@ function loginView() {
   h('button', { class: 'btn big', type: 'submit', text: 'Se connecter' }),
   h('a', { href: '/', text: '← Retour au site', style: 'text-align:center;padding:12px 0' }));
   form.prepend(h('a',{class:'brand',href:'/'},
-    h('img',{src:'/assets/img/favicon.svg',alt:'',width:44,height:40}),
-    h('span',{class:'signature'},'Le Barioz',h('small',{text:'Guide indépendant'}))));
+    h('img',{src:'/assets/img/logo.png',alt:'Espace Nordique du Barioz',width:406,height:168}),
+    h('small',{text:'Guide indépendant'})));
   app.replaceChildren(form);
   if (matchMedia('(pointer: fine)').matches) form.email.focus();
 }
@@ -298,7 +298,7 @@ async function settingsView() {
     ['paymentNote', 'Moyens de paiement'], ['reservationUrl', 'Lien de réservation du refuge'], ['webcamUrl', 'Image de la webcam'],
     ['forfaitsUrl', 'Lien prévente forfaits'], ['nationalPassUrl', 'Lien pass national'], ['meteoUrl', 'Lien météo'], ['meteoLocalUrl', 'Lien météo locale'],
     ['sevenLauxUrl', 'Lien CO 7 Laux'], ['planPistesPdf', 'PDF plan des pistes'], ['planRaquettePdf', 'PDF parcours raquette'], ['youtubeId', 'Identifiant vidéo YouTube (soirées)'],
-    ['webcamPageUrl', 'Page de la webcam (lien « plein écran »)'], ['planPistesImage', 'Image du plan des pistes (aperçu sur /pistes)'],
+    ['webcamPageUrl', 'Page source de la webcam'], ['planPistesImage', 'Image du plan des pistes (aperçu sur /pistes)'],
     ['lat', 'Foyer : latitude (carte + météo)'], ['lng', 'Foyer : longitude (carte + météo)'],
     ['latRefuge', 'Refuge : latitude (carte + météo)'], ['lngRefuge', 'Refuge : longitude (carte + météo)'],
     ['latCret', 'Crêt du Poulet : latitude (carte)'], ['lngCret', 'Crêt du Poulet : longitude (carte)'],
@@ -523,7 +523,7 @@ async function render() {
   });
   const content = h('div', { id: 'tab-content', role: tabs.length>1?'tabpanel':null, 'aria-labelledby': tabs.length>1 && tab ? `tab-${tab}` : null });
   const top = h('div', { class: 'adm-top' },
-    h('a', { class: 'brand', href: '/' }, h('img',{src:'/assets/img/favicon.svg',alt:'',width:44,height:40}),h('span', { class: 'signature' }, 'Le Barioz', h('small', { text: 'Espace équipe' }))),
+    h('a', { class: 'brand', href: '/' }, h('img',{src:'/assets/img/logo.png',alt:'Espace Nordique du Barioz',width:406,height:168}),h('small', { text: 'Espace équipe' })),
     h('div', { class: 'adm-top__who' }, h('b', { text: me.user?.name }), `${me.user?.roleLabel} · `, h('a', { href: '#', text: 'Se déconnecter', onclick: guard(async (e) => { e.preventDefault(); await api('POST', '/logout'); me = null; await boot(); }) })));
   const demo = readOnly() ? h('p', { class: 'notice demo', role: 'status', text: 'Mode démonstration : vous voyez l’espace équipe comme un administrateur, mais rien ne peut être modifié.' }) : null;
   const nav = !tabs.length ? h('p', { class: 'notice', text: 'Votre rôle n’a encore aucune autorisation. Demandez à un administrateur.' }) : tabs.length > 1 ? bar : null;
