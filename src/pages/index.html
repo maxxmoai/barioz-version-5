@@ -1,47 +1,56 @@
-<!--meta:{"title": "Espace Nordique du Barioz : ski de fond, raquettes et refuge à Crêts en Belledonne", "desc": "Espace Nordique du Barioz : pistes de ski de fond, itinéraires raquette, foyer, location, refuge du Crêt du Poulet et soirées musique, en Isère.", "path": "/", "nav": "home"}-->
+<!--meta:{"title":"Le Barioz | Ski de fond et raquettes en Belledonne","desc":"Guide indépendant du Barioz en Isère. Consultez le bulletin neige, les pistes ouvertes, les forfaits, les locations et l’accès au foyer et au refuge.","path":"/","nav":"home"}-->
 <main id="main">
-  <section class="hero">
-    <div class="hero__bg" aria-hidden="true">{{media:hero}}</div>
-    <div class="wrap hero-layout">
-    <div class="hero__in">
-      <p class="kicker">Isère · Massif de Belledonne</p>
+  <section class="panorama">
+    <div class="panorama-photo" aria-hidden="true">{{media:hero}}</div>
+    <div class="wrap panorama-content">
+      <p class="location"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>Belledonne <span> / </span> Isère</p>
       <h1>Le Barioz</h1>
-      <p class="lead">Ski de fond et raquettes entre les sapins, du foyer au refuge du Crêt du Poulet.</p>
+      <p class="baseline">Ski de fond et raquettes à 1 450 m</p>
       <div class="btn-row">
-        <a class="btn btn--ember" href="/pistes">Explorer les pistes</a>
-        <a class="btn btn--ghost" href="/foyer">Tarifs &amp; location</a>
-
+        <a class="btn btn--ember" href="/pistes">Plan des pistes <span aria-hidden="true">↗</span></a>
+        <a class="btn btn--ghost" href="/acces">Venir au foyer</a>
       </div>
     </div>
-    <aside class="board" data-cond-card aria-label="Conditions du jour">
-      <div class="board__in">
-        <h2><span class="dot" data-card-dot></span><span data-card-title>Conditions du jour</span></h2>
-        <div class="board__grid" data-card-grid></div>
-        <p class="board__foot" data-card-foot></p>
+  </section>
+  <section class="wrap snow-desk" data-cond-card aria-label="Bulletin neige">
+    <div class="snow-title">
+      <h2><span class="dot" data-card-dot></span><span data-card-title>Bulletin neige</span></h2>
+      <p data-card-foot>Lecture du bulletin…</p>
+    </div>
+    <div class="snow-numbers" data-card-grid></div>
+    <a class="snow-link" href="/conditions">Bulletin complet <span aria-hidden="true">→</span></a>
+  </section>
+  <div class="wrap daily-note"><p class="notice" data-message data-skip-closed hidden></p></div>
+  <section class="wrap discovery">
+    <h2>Préparer sa sortie</h2>
+    <div class="features">
+      <a href="/foyer">
+        <div>{{media:foyer||decor}}</div>
+        <h3>Forfaits et location</h3>
+        <p>Calculer le prix de sa journée</p>
+      </a>
+      <a href="/refuge">
+        <div>{{media:refuge||decor}}</div>
+        <h3>Le Crêt du Poulet</h3>
+        <p>Réserver un repas ou une nuit au refuge</p>
+      </a>
+      <a href="/pistes#parcours">
+        <div>{{media:pistes||decor}}</div>
+        <h3>Ski et raquettes</h3>
+        <p>Retrouver les 18 itinéraires du domaine</p>
+      </a>
+    </div>
+  </section>
+  <section class="section section--tint">
+    <div class="wrap preview-pair">
+      <div>
+        <div class="section__head"><h2>À l’agenda</h2><a href="/evenements">Tout voir →</a></div>
+        <ul class="events" data-events data-limit="3"></ul>
       </div>
-            <a class="report-cta" href="/conditions">Consulter le bulletin <span aria-hidden="true">→</span></a>
-    </aside>
-    </div>
-  </section>
-
-  <section class="section section--tight">
-    <div class="wrap">
-      <p class="notice" data-message data-skip-closed hidden></p>
-      <nav class="shortcuts" aria-label="Préparer sa sortie">
-        <a href="/refuge">Le refuge</a><a href="/foyer#budget">Calculer mon budget</a><a href="/acces">Venir au foyer</a><a href="#webcam">Webcam</a>
-      </nav>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="wrap">
-      <div class="section__head"><h2>Au programme</h2><a href="/evenements">Tout l’agenda →</a></div>
-      <ul class="events" data-events data-limit="3"></ul>
-    </div>
-  </section>
-  <section class="section section--tint" id="webcam">
-    <div class="wrap"><div class="section__head"><h2>Vue du Crêt du Poulet</h2></div>
-      <div data-webcam></div>
+      <div id="webcam">
+        <div class="section__head"><h2>Webcam</h2><a href="/conditions#webcam">Crêt du Poulet →</a></div>
+        <div data-webcam></div>
+      </div>
     </div>
   </section>
 </main>

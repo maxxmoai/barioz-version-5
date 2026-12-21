@@ -4,7 +4,7 @@
 // - /assets : cache d'abord, rafraîchi en arrière-plan
 // Jamais en cache : /admin, le reste de l'API, tout ce qui n'est pas GET ou vient d'un autre site.
 const V = 'bz-__V__';
-const SHELL = ['/', '/conditions', '/foyer', '/acces', '/assets/css/site.css?v=__V__', '/assets/js/site.js?v=__V__', '/assets/js/guide.js?v=__V__', '/assets/fonts/bitter-var.woff', '/assets/fonts/dmsans-var.woff'];
+const SHELL = ['/', '/conditions', '/foyer', '/acces', '/assets/css/site.css?v=__V__', '/assets/js/site.js?v=__V__', '/assets/js/guide.js?v=__V__', '/assets/fonts/barlow-condensed-latin-800-normal.woff2', '/assets/fonts/barlow-condensed-latin-800-italic.woff2', '/assets/img/favicon.svg', '/assets/fonts/dmsans-var.woff'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting()));

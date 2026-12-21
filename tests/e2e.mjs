@@ -124,6 +124,18 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   await page.click('#nav a[data-nav="refuge"]');
   await page.waitForURL(/\/refuge/);
   ok('menu mobile : ouverture + navigation');
+  await page.goto(base + '/conditions', { waitUntil: 'networkidle' });
+  await page.click('[data-menu-btn]');
+  await page.click('.camera-link');
+  await page.waitForURL(/conditions#webcam$/);
+  assert.equal(await page.getAttribute('[data-menu-btn]', 'aria-expanded'), 'false');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.focus('[data-more-btn]');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#nav-more').isVisible());
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getAttribute('[data-more-btn]', 'aria-expanded'), 'false');
+  ok('webcam depuis le menu mobile et navigation au clavier sur ordinateur');
   await page.close();
 }
 

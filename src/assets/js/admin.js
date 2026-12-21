@@ -70,14 +70,16 @@ function loginView() {
       await boot();
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   }) },
-  h('h1', { text: 'Espace équipe', style: 'font-size:1.8rem' }),
+  h('h1', { text: location.hash === '#coach' ? 'Espace coach' : 'Espace équipe' }),
   h('p', { class: 'muted', text: 'Foyer, dameurs, bénévoles et coachs.' }),
   err,
   h('label', { class: 'f' }, 'E-mail', h('input', { type: 'email', name: 'email', autocomplete: 'username', required: true })),
   h('label', { class: 'f' }, 'Mot de passe', h('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true })),
   h('button', { class: 'btn big', type: 'submit', text: 'Se connecter' }),
   h('a', { href: '/', text: '← Retour au site', style: 'text-align:center;padding:12px 0' }));
-  form.prepend(h('p',{class:'kicker',text:'Le Barioz · Accès réservé'}));
+  form.prepend(h('a',{class:'brand',href:'/'},
+    h('img',{src:'/assets/img/favicon.svg',alt:'',width:44,height:40}),
+    h('span',{class:'signature'},'Le Barioz',h('small',{text:'Guide indépendant'}))));
   app.replaceChildren(form);
   if (matchMedia('(pointer: fine)').matches) form.email.focus();
 }
@@ -521,7 +523,7 @@ async function render() {
   });
   const content = h('div', { id: 'tab-content', role: tabs.length>1?'tabpanel':null, 'aria-labelledby': tabs.length>1 && tab ? `tab-${tab}` : null });
   const top = h('div', { class: 'adm-top' },
-    h('a', { class: 'brand', href: '/' }, h('span', { class: 'brand__text' }, h('strong', { text: 'Espace Nordique du Barioz' }), h('span', { text: 'Espace équipe' }))),
+    h('a', { class: 'brand', href: '/' }, h('img',{src:'/assets/img/favicon.svg',alt:'',width:44,height:40}),h('span', { class: 'signature' }, 'Le Barioz', h('small', { text: 'Espace équipe' }))),
     h('div', { class: 'adm-top__who' }, h('b', { text: me.user?.name }), `${me.user?.roleLabel} · `, h('a', { href: '#', text: 'Se déconnecter', onclick: guard(async (e) => { e.preventDefault(); await api('POST', '/logout'); me = null; await boot(); }) })));
   const demo = readOnly() ? h('p', { class: 'notice demo', role: 'status', text: 'Mode démonstration : vous voyez l’espace équipe comme un administrateur, mais rien ne peut être modifié.' }) : null;
   const nav = !tabs.length ? h('p', { class: 'notice', text: 'Votre rôle n’a encore aucune autorisation. Demandez à un administrateur.' }) : tabs.length > 1 ? bar : null;

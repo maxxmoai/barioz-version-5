@@ -4,7 +4,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { seedSettings } from './lib/seed.js';
+
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(root, 'src');
@@ -78,11 +78,11 @@ async function webpSet(name) {
 }
 
 async function media(name, spec = '') {
-  const [alt = '', focus = ''] = spec.split('|');
+  const [alt = '', focus = '', mode = ''] = spec.split('|');
   for (const ext of ['jpg', 'jpeg', 'webp', 'png', 'avif']) {
     const f = path.join(src, 'assets/img/photos', `${name}.${ext}`);
     if (await exists(f)) {
-      const eager = !alt ? 'fetchpriority="high"' : 'loading="lazy"';
+      const eager = !alt && mode !== 'decor' ? 'fetchpriority="high"' : 'loading="lazy"';
       const cls = `photo ${FOCUS_WORDS[focus] || `fp-${name}`}`;
       const dim = ext.startsWith('jp') ? jpegSize(await fs.readFile(f)) : null;
       const wh = dim ? ` width="${dim.w}" height="${dim.h}"` : '';
@@ -107,24 +107,11 @@ async function optimg(name, alt = '') {
 }
 
 const pages = [];
-const SET = seedSettings();
-const telE164 = '+33' + SET.phone.replace(/\D/g, '').slice(1);
 function jsonLd(meta) {
   if (meta.noindex || meta.path !== '/') return '';
-  const hrs = SET.hours.match(/tous les jours de (\d+)h(?:(\d+))? à (\d+)h(?:(\d+))?/i);
-  const t = (h, m) => `${String(h).padStart(2, '0')}:${m || '00'}`;
   const data = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'SportsActivityLocation', '@id': `${SITE}/#foyer`, name: 'Espace Nordique du Barioz', url: SITE, telephone: telE164,
-        image: `${SITE}/assets/img/og.jpg`, description: meta.desc,
-        address: { '@type': 'PostalAddress', streetAddress: 'Mairie', postalCode: '38830', addressLocality: 'Crêts en Belledonne', addressCountry: 'FR' },
-        geo: { '@type': 'GeoCoordinates', latitude: Number(SET.lat), longitude: Number(SET.lng) },
-        ...(hrs ? { openingHours: `Mo-Su ${t(hrs[1], hrs[2])}-${t(hrs[3], hrs[4])}` } : {}),
-      },
-      { '@type': 'WebSite', '@id': `${SITE}/#site`, url: SITE, name: 'Espace Nordique du Barioz', inLanguage: 'fr-FR' },
-    ],
+    '@context':'https://schema.org', '@type':'WebSite', name:'Le Barioz – guide indépendant',
+    url:SITE, inLanguage:'fr-FR', description:meta.desc
   };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
@@ -163,6 +150,7 @@ async function build() {
       .replace('{{body-class}}', meta.bodyClass || 'page-' + meta.nav)
       .replace('{{jsonld}}', jsonLd(meta))
       .replace('{{content}}', html)
+      .replace('href="/conditions#webcam"', meta.path === '/' || meta.path === '/conditions' ? 'href="#webcam"' : 'href="/conditions#webcam"')
       .replace('{{guide}}', meta.bare ? '' : '<script type="module" src="/assets/js/guide.js"></script>')
       .replace('{{scripts}}', meta.scripts || '<script type="module" src="/assets/js/site.js"></script>');
 
@@ -193,8 +181,8 @@ async function build() {
 
   await fs.writeFile(path.join(dist, 'sw.js'), (await read(path.join(src, 'sw.js'))).replaceAll('__V__', VER));
   await fs.writeFile(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
-    name: 'Espace Nordique du Barioz', short_name: 'Barioz', lang: 'fr', start_url: '/', scope: '/', display: 'standalone',
-    background_color: '#0c1917', theme_color: '#0c1917',
+    name: 'Le Barioz – guide indépendant', short_name: 'Barioz', lang: 'fr', start_url: '/', scope: '/', display: 'standalone',
+    background_color: '#0a2141', theme_color: '#0a2141',
     icons: [
       { src: '/assets/img/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/assets/img/icon-512.png', sizes: '512x512', type: 'image/png' },

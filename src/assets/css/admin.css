@@ -111,3 +111,10 @@ body.admin:has(.login) {min-height:100svh;background:linear-gradient(105deg,#032
 @media(min-width:700px){.coach .grid2 {grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:550px){.coach .grid2 {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.coach .grid2 label:nth-last-child(-n+2){grid-column:span 2}.coach label {font-size:.92rem}.adm .coach {padding:14px}.coach .row {gap:10px}}
 @media(max-width:550px){.coach input[type=date],.coach input[type=time]{padding:6px;font-size:1rem}}
+body.admin{--adm-bg:var(--bg);--adm-field:var(--surface);--adm-field-line:var(--muted);--adm-chip:var(--tint);--adm-group:var(--tint)}
+body.admin:has(.login){background:linear-gradient(115deg,#061e43df,#0a21413b),url(/assets/img/photos/hero-1600.webp) center/cover}
+.adm .login h1,.coach h1{font-size:clamp(2rem,4vw,2.7rem);line-height:1.04}
+.adm .login .brand{margin-bottom:8px}
+.adm .tabs button{border-radius:8px}
+.adm .tabs button[aria-selected="true"]{background:var(--blue);color:white}
+.adm .login button[type=submit]{background:var(--blue);border-color:var(--blue);color:white}

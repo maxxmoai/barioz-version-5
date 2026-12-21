@@ -30,7 +30,7 @@ function when(iso) {
 }
 const n = (v, unit = '') => (v == null ? '—' : `${String(v).replace('.', ',')}${unit}`);
 
-// ----- menu mobile, menu « Le Barioz », en-tête qui se pose au défilement -----
+// ----- menu mobile, menu « Découvrir », en-tête qui se pose au défilement -----
 const btn = $('[data-menu-btn]');
 const nav = $('[data-nav-root]');
 if (btn && nav) {
@@ -47,7 +47,7 @@ function closeMenu() {
   closeMore();
 }
 document.addEventListener('click',e=>{
-  if (!e.target.closest('[data-header]') || e.target.closest('nav a')) closeMenu();
+  if (!e.target.closest('[data-header]') || e.target.closest('[data-header] a')) closeMenu();
 });
 document.addEventListener('focusin',e=>{
   if (!e.target.closest('[data-header]')) closeMenu();
@@ -104,6 +104,8 @@ if (!data) {
     root.replaceChildren(h(root.tagName === 'UL' ? 'li' : 'p',{class:'notice'},'Données indisponibles. ',h('a',{href:'https://espacenordiquedubarioz.fr/',text:'Consulter le site officiel'})));
   }
   for (const el of $$('[data-groomed],[data-card-title]')) el.textContent = 'Bulletin indisponible';
+  const foot = $('[data-card-foot]');
+  if (foot) foot.textContent = 'Consultez la source officielle ou appelez le foyer.';
   const bar = $('[data-status-bar]');
   if (bar) { $('[data-status-dot]', bar).className = 'dot'; $('[data-status-text]', bar).textContent = 'Conditions indisponibles pour le moment. Appelez le foyer.'; }
 }
@@ -293,10 +295,10 @@ if (data) {
     const grid = $('[data-card-grid]', card);
     if (c.season === 'closed' || c.season === 'waiting') grid.replaceChildren();
     else grid.replaceChildren(
-      stat(c.snowFoyer, 'cm', 'Foyer · 1 450 m', c.sources?.snowFoyer),
-      stat(c.snowRefuge, 'cm', 'Refuge · 1 700 m', c.sources?.snowRefuge),
-      stat(openSki, `/${ski.length}`, 'Ski de fond'),
-      stat(openRaq, `/${raq.length}`, 'Raquettes'),
+      stat(openSki, '/'+ski.length, 'Pistes de ski'),
+      stat(openRaq, '/'+raq.length, 'Raquettes'),
+      stat(c.snowFoyer, 'cm', 'Neige au foyer', c.sources?.snowFoyer),
+      stat(c.snowRefuge, 'cm', 'Au refuge', c.sources?.snowRefuge),
     );
     $('[data-card-foot]', card).textContent = b?.changed && b.current ? 'Changement détecté le '+dtReport(b.changed)+' · Vérifié à '+stamp : detail || (c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.');
   }
@@ -340,7 +342,7 @@ if (data) {
       $('[data-groomed]').textContent = b.damage || (b.current ? 'Bulletin du jour' : 'Vérifiez le bulletin officiel avant votre départ.');
       const changes = b.changed ? 'Dernier changement détecté le '+dtReport(b.changed) : 'Aucun changement détecté depuis le début du suivi.';
       $('[data-updated]').replaceChildren(detail, h('br'),changes);
-      if (b.current) $('[data-season]').textContent = 'Neige';
+      if (b.current) $('[data-season]').textContent = 'Enneigement';
 
     }
     if (!b?.current) $('[data-season]').textContent = seasonLabel;
@@ -355,25 +357,34 @@ if (data) {
       h('span', { class: 'trail__name' }, t.name,
         t.kind === 'ski' && t.status === 'open' && t.groomedAt ? h('span', { class: 'trail__sub', text: `damée ${when(t.groomedAt)}` }) : null,
         t.note ? h('span', { class: 'trail__sub', text: t.note }) : null),
-      t.status === 'unknown' ? null : h('span', { class: `badge ${t.status}`, text: t.status === 'open' ? (t.kind === 'ski' ? 'Ouverte' : 'Ouvert') : 'Fermée' }));
+      t.status === 'unknown' || (b && full) ? null : h('span', { class: `badge ${t.status}`, text: t.status === 'open' ? (t.kind === 'ski' ? 'Ouverte' : 'Ouvert') : 'Fermée' }));
     for (const [selector,list] of [['[data-trails-ski]',ski],['[data-trails-raq]',raq]]) {
       const root = $(selector);
       if (!root) continue;
       const visible = full && b ? list.filter(t => t.status === 'open') : list;
       root.replaceChildren(...visible.map(row));
       if (full) {
+        if (b) root.previousElementSibling.textContent = list === ski ? 'Pistes ouvertes' : 'Itinéraires raquettes ouverts';
         root.previousElementSibling.append(h('span',{class:'total',text:String(visible.length)}));
         if (!visible.length) root.append(h('li',{class:'muted',text:'Aucune ouverture confirmée pour le moment.'}));
       }
     }
   }
 
+  // Sur téléphone, les prix à la journée doivent précéder les abonnements.
+  function dailyFirst(table) {
+    if (table.id !== 'forfaits') return table;
+    const rank = (i) => i === 0 ? 0 : table.columns[i] === '1 jour' ? 1 : table.columns[i] === '2 jours' ? 2 : 3;
+    const order = table.columns.map((_,i)=>i).sort((a,b)=>rank(a)-rank(b));
+    const reorder = values => order.map(i=>values[i]);
+    return {...table, columns:reorder(table.columns), rows:table.rows.map(reorder)};
+  }
   // tarifs
   $$('[data-tarifs]').forEach((root) => {
     const only = (root.dataset.tarifs || '').split(',').map((x) => x.trim()).filter(Boolean);
-    const tables = tarifs.tables.filter((t) => !only.length || only.includes(t.id));
+    const tables = tarifs.tables.filter((t) => !only.length || only.includes(t.id)).map(dailyFirst);
     root.replaceChildren(...tables.map((t) => h('section', { class: 'table-block', id: t.id },
-      h('h2', { text: t.title }),
+      h('h2', { text: t.id === 'forfaits' ? 'Forfaits de ski de fond' : t.title }),
       t.intro ? h('p', { class: 'intro', text: t.intro }) : null,
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': t.title },
         h('table', { class: 'tarif' },

@@ -3,8 +3,8 @@
   <section class="page-head">
     <div class="page-head__bg" aria-hidden="true">{{media:pistes}}</div>
     <div class="wrap page-head__in">
-      <p class="kicker">Bulletin du domaine</p>
-      <h1>Neige &amp; état des pistes</h1>
+      <p class="kicker">Ski de fond et raquettes</p>
+      <h1>Bulletin neige</h1>
       <p class="lead" data-groomed>Chargement…</p>
     </div>
   </section>
@@ -13,34 +13,30 @@
       <p class="notice" data-message hidden></p>
       <p class="notice alert" data-fallback hidden>Les conditions ne peuvent pas être affichées pour le moment. Appelez le foyer : <a href="tel:+33476710647">04 76 71 06 47</a>.</p>
 
-      <div class="report-links">
-        <a href="https://espacenordiquedubarioz.fr/enneigement">Bulletin officiel ↗</a>
-        <a href="/pistes">Plan des pistes →</a>
-      </div>
-
-      <nav class="jump" aria-label="Dans le bulletin"><a href="#ski">Ski de fond</a><a href="#raquettes">Raquettes</a><a href="#webcam">Webcam</a></nav>
-      <div class="cond-layout">
-        <div>
-          <div class="panel">
-            <h2><span class="dot" data-season-dot></span> <span data-season>Conditions</span></h2>
-            <div class="stats4" data-cond-stats></div>
-            <div class="chips" data-snow-states></div>
-            <p class="mt-s mb-0"><strong>Risque d’avalanche :</strong> <span data-risk></span></p>
-            <p class="legend" data-updated></p>
-          </div>
-
+      <p class="freshness" data-updated></p>
+      <div class="conditions-grid">
           <div class="panel">
             <h2 id="ski">Ski de fond</h2>
             <ul class="trail-list" data-trails-ski></ul>
             <p class="legend">Carte magnétique obligatoire pour les forfaits. Accès interdit de 17 h à 9 h pendant le damage.</p>
           </div>
-        </div>
-
-        <div>
           <div class="panel">
             <h2 id="raquettes">Raquettes</h2>
             <ul class="trail-list" data-trails-raq></ul>
             <p class="legend"><a href="/foyer#raquettes">Voir le ticket raquettes</a>. En montagne, vous progressez sous votre responsabilité. Adaptez votre équipement à la neige.</p>
+          </div>
+
+      </div>
+      <div class="report-links">
+        <a href="/pistes">Plan des pistes →</a>
+        <a href="https://espacenordiquedubarioz.fr/enneigement">Bulletin officiel ↗</a>
+      </div>
+      <div class="measurements">
+          <div class="panel">
+            <h2><span class="dot" data-season-dot></span> <span data-season>Conditions</span></h2>
+            <div class="stats4" data-cond-stats></div>
+            <div class="chips" data-snow-states></div>
+            <p class="mt-s mb-0"><strong>Risque d’avalanche :</strong> <span data-risk></span></p>
           </div>
 
           <div class="panel">
@@ -50,9 +46,6 @@
               <li><a data-bind-href="meteoLocalUrl" href="http://mto38.free.fr/" rel="noopener">Météo en Isère</a></li>
             </ul>
           </div>
-
-
-        </div>
       </div>
       <div id="webcam" class="panel panel--cam">
         <h2>Webcam du Crêt du Poulet</h2>
