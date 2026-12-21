@@ -298,11 +298,11 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   assert.equal(new URL(await page.getAttribute('[data-directions]','href')).searchParams.get('origin'),'Grenoble, France');
   assert.equal(await page.locator('.region .selected').getAttribute('data-city'),'Grenoble');
   const src = await page.locator('.map iframe').getAttribute('src');
-  assert.match(src, /openstreetmap\.org\/export\/embed\.html\?bbox=.*marker=45\.33/);
+  assert.match(src, /openstreetmap\.org\/export\/embed\.html\?bbox=.*marker=45\.325106%2C6.047471/);
   await page.click('.map__tabs button:has-text("Refuge")');
-  assert.match(await page.locator('.map iframe').getAttribute('src'), /marker=45\.326060%2C6\.046790/);
+  assert.match(await page.locator('.map iframe').getAttribute('src'), /marker=45\.328896%2C6\.059685/);
   await page.click('.map__tabs button:has-text("Crêt du Poulet")');
-  assert.match(await page.locator('.map iframe').getAttribute('src'), /marker=45\.328480%2C6\.060130/);
+  assert.match(await page.locator('.map iframe').getAttribute('src'), /marker=45\.329996%2C6\.059416/);
   await page.screenshot({ path: path.join(shots, 'desktop-acces-carte.png'), fullPage: true });
   ok('accès : carte OpenStreetMap intégrée avec repère');
   await page.close();

@@ -17,8 +17,8 @@ Avant toute reprise par le foyer, vérifier les comptes, tarifs, événements, h
 ## Utiliser le guide
 
 - `/conditions` affiche les ouvertures confirmées du jour. `/pistes` conserve le catalogue, les filtres et les deux PDF. Le bouton d’agrandissement du plan donne accès à trois niveaux de zoom.
-- `/foyer#budget` estime une journée pour une personne de 17 à 70 ans. Les montants viennent des tableaux de l’équipe, hors réductions et support magnétique. Si un intitulé change, vérifier la correspondance dans `src/assets/js/guide.js`. Une valeur manquante ou ambiguë suspend le calcul.
-- `/evenements` filtre les rendez-vous par activité. Les dates, les prix et les horaires restent à confirmer par le foyer. Les liens de trajet de la page Accès utilisent les coordonnées configurées dans l’espace équipe.
+- `/foyer#budget` estime une sortie pour plusieurs personnes, avec ou sans location. Les montants viennent des tableaux de l’équipe, hors offres groupe et support magnétique. Si un intitulé change, vérifier la correspondance dans `src/assets/js/guide.js`. Une valeur manquante ou ambiguë suspend le calcul.
+- `/evenements` filtre les rendez-vous par activité. Les dates, les prix et les horaires restent à confirmer par le foyer. Les huit tracés simplifiés de la page Accès sont issus d’OSRM et OpenStreetMap, vers le parking du foyer (45.3251063, 6.0474712). Les durées sont arrondies à cinq minutes hors trafic et neige. Si le parking change, recalculer les tracés et mettre à jour le contrôle de destination de guide.js. Les liens de trajet de la page Accès utilisent les coordonnées configurées dans l’espace équipe.
 - `/admin` conserve les rôles existants. Les liens des trois plans locaux restent valides lors de la sauvegarde des réglages.
 
 ### Vérifier une modification

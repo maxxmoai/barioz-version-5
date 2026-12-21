@@ -217,7 +217,7 @@ document.addEventListener(
       const cities = [...document.querySelectorAll('[data-city]')];
       const trip = document.querySelector('.trip');
       const route = document.querySelector('#active-road');
-      const sameFoyer = Number(lat) === 45.332961 && Number(lng) === 6.041794;
+      const sameFoyer = Number(lat) === 45.3251063 && Number(lng) === 6.0474712;
       const chooseCity = () => {
         const url = new URL('https://www.google.com/maps/dir/');
         url.searchParams.set('api', '1');

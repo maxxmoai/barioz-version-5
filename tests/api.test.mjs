@@ -34,6 +34,20 @@ assert.equal(r.json.trails.filter((t) => t.kind === 'raquette').length, 5);
 assert.ok(r.json.tarifs.tables.length >= 4);
 ok('GET /public : 13 pistes, 5 raquettes, tarifs');
 
+{
+  const store = await import('../lib/store.js');
+  const current = await store.get('settings');
+  const old = { ...current, lat:'45.32606', lng:'6.04679', latRefuge:'45.32848', lngRefuge:'6.06013', latCret:'45.32848', lngCret:'6.06013' };
+  await store.set('settings',old);
+  const points = (await call('GET','/api/public')).json.settings;
+  assert.equal(Number(points.lat),45.3251063);
+  assert.notEqual(points.latRefuge,points.latCret);
+  await store.set('settings',{...old,lat:'45.322'});
+  assert.equal(Number((await call('GET','/api/public')).json.settings.lat),45.322);
+  await store.set('settings',current);
+  ok('anciens repères corrigés, positions personnalisées conservées');
+}
+
 // non connecté
 r = await call('PUT', '/api/conditions', { body: { snowFoyer: 50 } });
 assert.equal(r.status, 401);
