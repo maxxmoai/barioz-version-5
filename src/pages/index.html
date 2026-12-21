@@ -2,30 +2,34 @@
 <main id="main">
   <section class="hero">
     <div class="hero__bg" aria-hidden="true">{{media:hero}}</div>
-    <div class="wrap hero__in">
-      <p class="kicker">Crêts en Belledonne · Isère</p>
+    <div class="wrap hero-layout">
+    <div class="hero__in">
+      <p class="kicker">Isère · Massif de Belledonne</p>
       <h1>Le Barioz</h1>
-      <p class="lead">Ski de fond et raquettes en Belledonne, du foyer à 1&nbsp;450&nbsp;m au refuge du Crêt du Poulet à 1&nbsp;700&nbsp;m.</p>
+      <p class="lead">Ski de fond et raquettes entre les sapins, du foyer au refuge du Crêt du Poulet.</p>
       <div class="btn-row">
-        <a class="btn btn--ember" href="/conditions">Voir les ouvertures</a>
+        <a class="btn btn--ember" href="/pistes">Explorer les pistes</a>
         <a class="btn btn--ghost" href="/foyer">Tarifs &amp; location</a>
-        <a class="btn btn--ghost" data-bind-href="reservationUrl" href="https://barioz.epok.network/" rel="noopener">Réserver au refuge</a>
+
       </div>
     </div>
     <aside class="board" data-cond-card aria-label="Conditions du jour">
-      <div class="wrap board__in">
+      <div class="board__in">
         <h2><span class="dot" data-card-dot></span><span data-card-title>Conditions du jour</span></h2>
         <div class="board__grid" data-card-grid></div>
         <p class="board__foot" data-card-foot></p>
       </div>
+            <a class="report-cta" href="/conditions">Consulter le bulletin <span aria-hidden="true">→</span></a>
     </aside>
+    </div>
   </section>
 
-  <section class="section">
+  <section class="section section--tight">
     <div class="wrap">
       <p class="notice" data-message data-skip-closed hidden></p>
-      <div class="section__head"><h2>Webcam du plateau</h2><a href="/conditions">Neige &amp; état des pistes →</a></div>
-      <div data-webcam></div>
+      <nav class="shortcuts" aria-label="Préparer sa sortie">
+        <a href="/conditions">Ouvertures</a><a href="/foyer#budget">Calculer mon budget</a><a href="/acces">Venir au foyer</a><a href="#webcam">Webcam</a>
+      </nav>
     </div>
   </section>
 
@@ -41,6 +45,9 @@
     </div>
   </section>
 
+  <section class="section" id="webcam"><div class="wrap">      <div class="section__head"><h2>Webcam du plateau</h2><a href="/conditions">Neige &amp; état des pistes →</a></div>
+      <div data-webcam></div>
+</div></section>
   <section class="section on-dark">
     <div class="wrap info">
       <div>
@@ -52,7 +59,7 @@
       <div>
         <p class="info__list"><strong>Renseignements</strong></p>
         <a class="info__tel" href="tel:+33476710647" data-bind-tel><span data-bind="phone">04 76 71 06 47</span></a>
-        <p class="info__list"><span data-bind="hours">Tous les jours de 9h à 17h</span><span data-bind="address">Espace Nordique du Barioz, Mairie, 38830 Crêts en Belledonne</span></p>
+        <p class="info__list"><span data-bind="hours">Tous les jours de 9h à 17h</span><span>Foyer de fond · 1 450 m</span></p>
       </div>
     </div>
   </section>
@@ -68,7 +75,7 @@
     <div class="wrap split">
       <div>
         <p class="kicker">Écoles</p>
-        <h2>Depuis plus de 40 ans, le foyer accueille les écoles</h2>
+        <h2>Une journée à la neige avec sa classe</h2>
         <p class="lead">Ski alternatif, skating, raquettes et biathlon laser, encadrés par des moniteurs diplômés, en demi-journée ou en journée.</p>
         <div class="btn-row"><a class="btn" href="/scolaires">Accueil des scolaires</a><a class="btn btn--ghost" href="/association">L’association</a></div>
       </div>

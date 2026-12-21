@@ -7,6 +7,8 @@ import { mkdtempSync } from 'node:fs';
 process.env.DATA_FILE = path.join(mkdtempSync(path.join(os.tmpdir(), 'barioz-')), 'db.json');
 process.env.SETUP_TOKEN = 'test-setup';
 delete process.env.VERCEL;
+delete process.env.KV_REST_API_URL;
+delete process.env.UPSTASH_REDIS_REST_URL;
 process.env.BARIOZ_MODE = 'team';
 const { handle, seedDemoUsers } = await import('../lib/api.js');
 await seedDemoUsers();
@@ -42,6 +44,14 @@ assert.equal(r.status, 401);
 ok('mauvais mot de passe refusé');
 
 const admin = await login('admin');
+{
+  const settings = (await call('GET','/api/settings',{cookie:admin})).json;
+  assert.equal((await call('PUT','/api/settings',{cookie:admin,body:settings})).status,200);
+  assert.equal((await call('PUT','/api/settings',{cookie:admin,body:{planPistesPdf:'/inconnu'}})).status,400);
+  assert.equal((await call('POST','/api/events',{cookie:admin,body:{kind:'sport',title:'Date',date:'2099-02-31'}})).status,400);
+  assert.equal((await call('PUT','/api/tarifs',{cookie:admin,body:{tables:[null]}})).status,400);
+  ok('réglages complets avec plans locaux et validation du calendrier et des tarifs');
+}
 const foyer = await login('foyer');
 const dameur = await login('dameur');
 const benevole = await login('benevole');
@@ -153,7 +163,7 @@ ok('journal des modifications : admin seulement');
 {
   const store = await import('../lib/store.js');
   const realFetch = globalThis.fetch;
-  const pad = (v) => String(v).padStart(2, '0');
+
   const parisHour = () => {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
     return `${p.year}-${p.month}-${p.day}T${p.hour}:00`;

@@ -8,6 +8,19 @@ Si le contrôle GitHub échoue, comparer les colonnes, les noms et la date du bu
 
 Avant toute reprise par le foyer, vérifier les comptes, tarifs, événements, horaires, autorisations de diffusion et données internes. Pour réactiver les saisies de conditions de l’équipe, définir BARIOZ_MODE=team puis redéployer et adapter la mention de guide indépendant. Les tarifs et événements restent gérés localement dans les deux modes.
 
+## Utiliser le guide
+
+- `/conditions` affiche les ouvertures confirmées du jour. `/pistes` conserve le catalogue, les filtres et les deux PDF. Le bouton d’agrandissement du plan donne accès à trois niveaux de zoom.
+- `/foyer#budget` estime une journée pour une personne de 17 à 70 ans. Les montants viennent des tableaux de l’équipe, hors réductions et support magnétique. Si un intitulé change, vérifier la correspondance dans `src/assets/js/guide.js`. Une valeur manquante ou ambiguë suspend le calcul.
+- `/evenements` filtre les rendez-vous par activité. Les dates, les prix et les horaires restent à confirmer par le foyer. Les liens de trajet de la page Accès utilisent les coordonnées configurées dans l’espace équipe.
+- `/admin` conserve les rôles existants. Les liens des trois plans locaux restent valides lors de la sauvegarde des réglages.
+
+### Vérifier une modification
+
+Lancer `npm ci`, `npm test` puis `npm run build` avec Node 22. Pour les parcours Chromium, installer Playwright dans un environnement de développement, installer son navigateur Chromium puis lancer `node tests/e2e.mjs`. La variable CHROMIUM permet d’indiquer un autre exécutable. Ces parcours utilisent le mode équipe, des comptes locaux et une base temporaire. Les tests de bulletin couvrent le mode indépendant. Les scénarios d’agenda utilisent les dates de la saison 2026–2027 et devront être actualisés quand elles seront passées.
+
+Vérifier après publication le chemin `/api/public`, la date du bulletin, la date de lecture et les ouvertures, puis comparer avec la source officielle. Contrôler les exécutions dont l’événement est `schedule` dans GitHub Actions. Un lancement manuel réussi ne valide pas les échéances automatiques.
+
 ---
 
 Documentation historique du projet initial

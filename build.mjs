@@ -82,7 +82,7 @@ async function media(name, spec = '') {
   for (const ext of ['jpg', 'jpeg', 'webp', 'png', 'avif']) {
     const f = path.join(src, 'assets/img/photos', `${name}.${ext}`);
     if (await exists(f)) {
-      const eager = name === 'hero' && !focus ? 'fetchpriority="high"' : 'loading="lazy"';
+      const eager = !alt ? 'fetchpriority="high"' : 'loading="lazy"';
       const cls = `photo ${FOCUS_WORDS[focus] || `fp-${name}`}`;
       const dim = ext.startsWith('jp') ? jpegSize(await fs.readFile(f)) : null;
       const wh = dim ? ` width="${dim.w}" height="${dim.h}"` : '';
@@ -134,7 +134,7 @@ const withVersions = (html) => html.replace(/(href|src)="(\/assets\/(?:css|js)\/
 async function build() {
   {
     const h = crypto.createHash('sha1');
-    for (const f of ['assets/css/site.css', 'assets/css/admin.css', 'assets/js/site.js', 'assets/js/admin.js', 'sw.js']) h.update(await read(path.join(src, f)).catch(() => ''));
+    for (const f of ['assets/js/guide.js', 'assets/css/site.css', 'assets/css/admin.css', 'assets/js/site.js', 'assets/js/admin.js', 'sw.js']) h.update(await read(path.join(src, f)).catch(() => ''));
     VER = h.digest('hex').slice(0, 8);
   }
   await fs.rm(dist, { recursive: true, force: true });
@@ -153,16 +153,17 @@ async function build() {
     html = html.slice(m[0].length);
 
     const page = partials.layout
-      .replace('{{head-title}}', meta.path === '/' ? meta.title : `${meta.title} · Espace Nordique du Barioz`)
+      .replaceAll('{{head-title}}', meta.path === '/' ? meta.title : `${meta.title} · Espace Nordique du Barioz`)
       .replaceAll('{{desc}}', meta.desc)
       .replaceAll('{{site}}', SITE)
       .replaceAll('{{canonical}}', `${SITE}${meta.path === '/' ? '' : meta.path}`)
       .replace('{{robots}}', meta.noindex ? 'noindex, nofollow' : 'index, follow')
       .replace('{{header}}', meta.bare ? '' : partials.header)
       .replace('{{footer}}', meta.bare ? '' : partials.footer)
-      .replace('{{body-class}}', meta.bodyClass || '')
+      .replace('{{body-class}}', meta.bodyClass || 'page-' + meta.nav)
       .replace('{{jsonld}}', jsonLd(meta))
       .replace('{{content}}', html)
+      .replace('{{guide}}', meta.bare ? '' : '<script type="module" src="/assets/js/guide.js"></script>')
       .replace('{{scripts}}', meta.scripts || '<script type="module" src="/assets/js/site.js"></script>');
 
     let out = withVersions(page).replace(new RegExp(`data-nav="${meta.nav}"`, 'g'), `data-nav="${meta.nav}" aria-current="page"`);
@@ -177,11 +178,11 @@ async function build() {
   }
 
   const notFound = partials.layout
-    .replace('{{head-title}}', 'Page introuvable · Espace Nordique du Barioz')
+    .replaceAll('{{head-title}}', 'Page introuvable · Espace Nordique du Barioz')
     .replaceAll('{{desc}}', 'Page introuvable')
     .replaceAll('{{site}}', SITE)
     .replaceAll('{{canonical}}', SITE)
-    .replace('{{robots}}', 'noindex')
+    .replace('{{guide}}', '').replace('{{robots}}', 'noindex')
     .replace('{{header}}', partials.header)
     .replace('{{footer}}', partials.footer)
     .replace('{{body-class}}', '')

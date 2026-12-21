@@ -7,8 +7,10 @@ import { mkdtempSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-let playwright;
-try { playwright = require('playwright'); } catch { playwright = require('/home/claude/.npm-global/lib/node_modules/playwright'); }
+const playwright = require('playwright');
+process.env.BARIOZ_MODE = 'team';
+delete process.env.KV_REST_API_URL;
+delete process.env.UPSTASH_REDIS_REST_URL;
 
 process.env.DATA_FILE = path.join(mkdtempSync(path.join(os.tmpdir(), 'barioz-e2e-')), 'db.json');
 process.env.WEATHER_DISABLED = '1'; // pas d'appel réseau : valeurs déterministes
@@ -34,9 +36,9 @@ await seedDemoUsers();
 }
 
 const server = createServer();
-await new Promise((r) => server.listen(0, r));
-const base = `http://localhost:${server.address().port}`;
-const browser = await playwright.chromium.launch();
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await playwright.chromium.launch({executablePath:process.env.CHROMIUM});
 
 // Services extérieurs simulés : la webcam est coupée par défaut, la carte et le plan sont servis localement.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -96,10 +98,24 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   await page.goto(`${base}/foyer`, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('table.tarif').count(), 3);
   assert.match(await page.locator('#location').innerText(), /Skating/);
-  ok('page foyer : 3 tableaux de tarifs rendus');
+  assert.match(await page.locator('#budget output').innerText(),/21,00/);
+  await page.selectOption('#activity','raquettes');
+  assert.match(await page.locator('#budget output').innerText(),/10,50/);
+  await page.uncheck('#rental');
+  assert.match(await page.locator('#budget output').innerText(),/2,50/);
+  ok('page foyer : 3 tableaux et calcul du budget avec ou sans matériel');
   await page.goto(`${base}/soirees`, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('.event--soiree').count(), 6);
   ok('page soirées : 6 concerts');
+  await page.goto(base+'/evenements',{waitUntil:'networkidle'});
+  await page.click('[data-event-filter] button[value=soiree]');
+  assert.equal(await page.locator('.event:visible').count(),6);
+  await page.goto(base+'/pistes',{waitUntil:'networkidle'});
+  await page.click('[data-trail-filter] button[value=open]');
+  assert.equal(await page.locator('.trail:visible').count(),14);
+  await page.click('[data-trail-filter] button[value=raq]');
+  assert.equal(await page.locator('.trail:visible').count(),5);
+  ok('filtres agenda, ouvertures et raquettes');
   // menu mobile
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base, { waitUntil: 'networkidle' });
@@ -183,6 +199,8 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await stub(page, { cam: true });
   await page.goto(`${base}/conditions`, { waitUntil: 'networkidle' });
+  await page.locator('[data-webcam]').scrollIntoViewIfNeeded();
+  await page.waitForSelector('.webcam__live');
   await page.waitForSelector('.webcam__frame img');
   assert.ok(await page.locator('.webcam__frame').isVisible());
   assert.ok(await page.locator('.webcam__bar a[href*="epok.network"]').isVisible());
@@ -193,12 +211,16 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   await page.keyboard.press('Escape');
   ok('conditions : webcam intégrée (aperçu, lien conservé, agrandissement)');
   await page.goto(base, { waitUntil: 'networkidle' });
+  await page.locator('[data-webcam]').scrollIntoViewIfNeeded();
+  await page.waitForSelector('.webcam__live');
   await page.waitForSelector('.webcam__frame img');
   assert.ok(await page.locator('.webcam__live').isVisible());
   ok('accueil : webcam « en direct » visible');
   const cam2 = await browser.newPage();
   await stub(cam2); // webcam coupée
   await cam2.goto(`${base}/conditions`, { waitUntil: 'networkidle' });
+  await cam2.locator('[data-webcam]').scrollIntoViewIfNeeded();
+  await cam2.waitForSelector('.webcam__miss');
   assert.ok(await cam2.locator('.webcam__miss').isVisible());
   assert.match(await cam2.locator('.webcam__miss').innerText(), /indisponible/);
   await cam2.close();
@@ -209,7 +231,11 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   await page.click('.plan__zoom');
   assert.ok(await page.locator('dialog.lightbox[open] img').isVisible());
   await page.keyboard.press('Escape');
-  ok('pistes : image du plan intégrée + bouton PDF conservé');
+  await page.click('.plan__zoom');
+  await page.click('.zoom-controls button[aria-label=Agrandir]');
+  assert.equal(await page.locator('.plan-window').getAttribute('data-scale'),'double');
+  await page.keyboard.press('Escape');
+  ok('pistes : image, zoom et téléchargement PDF');
   await page.goto(`${base}/acces`, { waitUntil: 'networkidle' });
   const src = await page.locator('.map iframe').getAttribute('src');
   assert.match(src, /openstreetmap\.org\/export\/embed\.html\?bbox=.*marker=45\.33/);

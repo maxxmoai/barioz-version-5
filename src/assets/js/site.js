@@ -26,7 +26,7 @@ function when(iso) {
   const dayDiff = Math.round((new Date(fmtDay(now).split('/').reverse().join('-')) - new Date(fmtDay(d).split('/').reverse().join('-'))) / 864e5);
   if (dayDiff === 0) return `aujourd’hui à ${fmtTime(d)}`;
   if (dayDiff === 1) return `hier à ${fmtTime(d)}`;
-  return `${new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(d)} à ${fmtTime(d)}`;
+  return `${new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d)} à ${fmtTime(d)}`;
 }
 const n = (v, unit = '') => (v == null ? '—' : `${String(v).replace('.', ',')}${unit}`);
 
@@ -41,6 +41,18 @@ if (btn && nav) {
 }
 const moreBtn = $('[data-more-btn]');
 const morePanel = $('[data-more-panel]');
+function closeMenu() {
+  nav?.classList.remove('open');
+  btn?.setAttribute('aria-expanded','false');
+  closeMore();
+}
+document.addEventListener('click',e=>{
+  if (!e.target.closest('[data-header]') || e.target.closest('nav a')) closeMenu();
+});
+document.addEventListener('focusin',e=>{
+  if (!e.target.closest('[data-header]')) closeMenu();
+  else if (!e.target.closest('.nav__more')) closeMore();
+});
 const closeMore = () => { morePanel?.classList.remove('open'); moreBtn?.setAttribute('aria-expanded', 'false'); };
 if (moreBtn && morePanel) {
   moreBtn.addEventListener('click', (e) => {
@@ -88,6 +100,9 @@ try {
   else $$('[data-fallback]').forEach((el) => { el.hidden = false; });
 }
 if (!data) {
+  for (const root of $$('[data-events],[data-tarifs],[data-map],[data-plan],[data-webcam]')) {
+    root.replaceChildren(h(root.tagName === 'UL' ? 'li' : 'p',{class:'notice'},'Données indisponibles. ',h('a',{href:'https://espacenordiquedubarioz.fr/',text:'Consulter le site officiel'})));
+  }
   for (const el of $$('[data-groomed],[data-card-title]')) el.textContent = 'Bulletin indisponible';
   const bar = $('[data-status-bar]');
   if (bar) { $('[data-status-dot]', bar).className = 'dot'; $('[data-status-text]', bar).textContent = 'Conditions indisponibles pour le moment. Appelez le foyer.'; }
@@ -95,13 +110,36 @@ if (!data) {
 if ('serviceWorker' in navigator && !navigator.webdriver) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 // ----- aperçu agrandi (image ou carte) -----
-function lightbox(src, alt) {
+function lightbox(src, alt, plan = false) {
   const dlg = h('dialog', { class: 'lightbox', 'aria-label': alt });
   const close = h('button', { type: 'button', class: 'lightbox__x', 'aria-label': 'Fermer', text: '✕' });
   close.addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => dlg.remove());
-  dlg.append(close, h('img', { src, alt }));
+  const picture = h('img', {src,alt});
+  dlg.append(close);
+  if (plan) {
+    const viewport = h('div',{class:'plan-window',tabindex:'0',role:'region','aria-label':'Plan défilant'},picture);
+    const levels = ['fit','double','detail'];
+    let level = 0;
+    const less = h('button',{type:'button','aria-label':'Réduire',text:'−',disabled:true});
+    const more = h('button',{type:'button','aria-label':'Agrandir',text:'+'});
+    const scale = h('output', {text:'Vue entière'});
+    const change = step => {
+      const x = (viewport.scrollLeft + viewport.clientWidth/2)/viewport.scrollWidth;
+      const y = (viewport.scrollTop + viewport.clientHeight/2)/viewport.scrollHeight;
+      level = Math.min(2,Math.max(0,level+step));
+      viewport.dataset.scale = levels[level];
+      scale.textContent = ['Vue entière','Zoom ×2','Zoom ×4'][level];
+      less.disabled = level === 0;
+      more.disabled = level === 2;
+      viewport.scrollLeft = x*viewport.scrollWidth - viewport.clientWidth/2;
+      viewport.scrollTop = y*viewport.scrollHeight - viewport.clientHeight/2;
+    };
+    less.addEventListener('click',()=>change(-1));
+    more.addEventListener('click',()=>change(1));
+    dlg.append(viewport,h('div',{class:'zoom-controls'},less,scale,more));
+  } else dlg.append(picture);
   document.body.append(dlg);
   if (typeof dlg.showModal === 'function') dlg.showModal(); else window.open(src, '_blank', 'noopener');
 }
@@ -110,19 +148,19 @@ function lightbox(src, alt) {
 function mountWebcam(root, s) {
   if (!s.webcamUrl) { root.hidden = true; return; }
   const src = () => `${s.webcamUrl}${s.webcamUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
-  const img = h('img', { alt: 'Webcam du Crêt du Poulet en direct', decoding: 'async', width: '1280', height: '720' });
+  const img = h('img', { alt: 'Webcam du Crêt du Poulet', decoding: 'async', width: '1280', height: '720' });
   const frame = h('button', { type: 'button', class: 'webcam__frame', 'aria-label': 'Agrandir la webcam' }, img);
   const stamp = h('span', { class: 'webcam__stamp' });
   const miss = h('div', { class: 'webcam__miss', hidden: true },
     h('strong', { text: 'Webcam momentanément indisponible' }),
     h('span', { text: 'L’image est fournie par un service extérieur. Réessayez dans quelques instants.' }));
-  const live = h('span', { class: 'webcam__live', text: 'En direct' });
+  const live = h('span', { class: 'webcam__live', text: 'Webcam', hidden:true });
   const link = s.webcamPageUrl ? h('a', { class: 'btn btn--ghost sm', href: s.webcamPageUrl, rel: 'noopener', target: '_blank', text: 'Ouvrir la webcam ↗' }) : null;
   const refreshBtn = h('button', { type: 'button', class: 'btn btn--ghost sm', text: 'Actualiser' });
   const load = () => { img.src = src(); };
   img.addEventListener('load', () => {
     miss.hidden = true; frame.hidden = false; live.hidden = false;
-    stamp.textContent = `Image actualisée à ${fmtTime(new Date())}`;
+    stamp.textContent = `Image chargée à ${fmtTime(new Date())}`;
   });
   img.addEventListener('error', () => { frame.hidden = true; miss.hidden = false; live.hidden = true; stamp.textContent = ''; });
   frame.addEventListener('click', () => lightbox(img.currentSrc || img.src, img.alt));
@@ -147,7 +185,7 @@ function mountPlan(root, s) {
     srcset: local ? '/assets/img/photos/plan-pistes-800.webp 800w, /assets/img/photos/plan-pistes-1400.webp 1400w, /assets/img/photos/plan-pistes-2000.webp 2000w' : null,
     sizes: local ? '(min-width: 1240px) 1160px, 100vw' : null });
   const zoom = h('button', { type: 'button', class: 'plan__zoom', 'aria-label': 'Agrandir le plan des pistes' }, img);
-  zoom.addEventListener('click', () => lightbox(img.currentSrc || img.src, img.alt));
+  zoom.addEventListener('click', () => lightbox(local ? '/assets/img/photos/plan-pistes-2000.webp' : img.src, img.alt, true));
   img.addEventListener('error', () => { root.replaceChildren(h('p', { class: 'muted', text: 'L’aperçu du plan est indisponible : utilisez le bouton de téléchargement (PDF) ci-dessus.' })); });
   root.replaceChildren(zoom, h('p', { class: 'legend', text: 'Cliquez sur le plan pour l’agrandir.' }));
 }
@@ -188,16 +226,27 @@ if (data) {
   if (b && (expired() || staleAt)) {
     b.current = false;
     b.damage = null;
+    c.message = '';
     Object.assign(c, {season:'waiting', snowFoyer:null, snowRefuge:null, airTemp:null, snowTemp:null, humidity:null, avalancheRisk:null, snowStates:[]});
     trails.forEach(t => { t.status = 'unknown'; });
   }
-  if (b && b.current) {
-    const recheck = () => { if (!document.hidden && expired()) location.reload(); };
+  if (b && !staleAt) {
+    const firstDay = parisDate();
+    const next = b.error ? 600000 : 7200000;
+    const due = Date.now() + Math.max(60000, next - (Date.parse(data.serverTime)-b.checked));
+    const recheck = () => {
+      if (document.hidden || (Date.now() < due && firstDay === parisDate())) return;
+      if ($('[data-conditions],[data-cond-card], [data-trails-ski]') && !$('dialog[open]')) location.reload();
+      else if (expired()) {
+        $('[data-status-text]').textContent = 'Actualisez pour vérifier les ouvertures';
+        $('[data-status-dot]').className = 'dot';
+      }
+    };
     setInterval(recheck, 60000);
     document.addEventListener('visibilitychange', recheck);
   }
-  const stamp = b ? new Date(b.checked).toLocaleString('fr-FR',{timeZone:TZ,dateStyle:'short',timeStyle:'short'}) : '';
-  const detail = b ? [b.date && 'Bulletin du '+b.date.split('-').reverse().join('/'), 'Vérification le '+stamp, 'Toutes les 2 h'].filter(Boolean).join(' · ') : '';
+  const stamp = b && !staleAt ? fmtTime(new Date(b.checked)) : '';
+  const detail = b ? [b.date && 'Bulletin du '+b.date.split('-').reverse().join('/'), staleAt ? 'Hors connexion' : b.error ? 'Échec de lecture à '+stamp : 'Vérifié à '+stamp, 'Toutes les 2 h'].filter(Boolean).join(' · ') : '';
 
   // textes / liens liés aux réglages
   $$('[data-bind]').forEach((el) => { if (s[el.dataset.bind]) el.textContent = s[el.dataset.bind]; });
@@ -212,7 +261,7 @@ if (data) {
   const raq = trails.filter((t) => t.kind === 'raquette');
   const openSki = ski.filter((t) => t.status === 'open').length;
   const openRaq = raq.filter((t) => t.status === 'open').length;
-  const seasonLabel = b ? (b.current ? 'Ouvertures du jour' : b.error || staleAt ? 'Bulletin indisponible' : 'En attente du bulletin du jour') : { open: 'Saison ouverte', partial: 'Ouverture partielle', closed: 'Saison non ouverte' }[c.season] || '';
+  const seasonLabel = b ? (b.current && !openSki && !openRaq ? 'Aucune ouverture confirmée' : b.current ? 'Ouvertures du jour' : b.error || staleAt ? 'Bulletin indisponible' : 'En attente du bulletin du jour') : { open: 'Saison ouverte', partial: 'Ouverture partielle', closed: 'Saison non ouverte' }[c.season] || '';
 
   // bandeau haut de page
   const bar = $('[data-status-bar]');
@@ -231,7 +280,7 @@ if (data) {
 
   // message d'information
   $$('[data-message]').forEach((el) => {
-    if (c.message && !(el.hasAttribute('data-skip-closed') && c.season === 'closed')) { el.textContent = c.message; el.hidden = false; el.classList.toggle('alert', c.messageLevel === 'alert'); }
+    if (c.message && (!b || $('[data-cond-card], [data-conditions]')) && !(el.hasAttribute('data-skip-closed') && c.season === 'closed')) { el.textContent = c.message; el.hidden = false; el.classList.toggle('alert', c.messageLevel === 'alert'); }
     else el.hidden = true;
   });
 
@@ -243,10 +292,10 @@ if (data) {
     const grid = $('[data-card-grid]', card);
     if (c.season === 'closed' || c.season === 'waiting') grid.replaceChildren();
     else grid.replaceChildren(
-      stat(c.snowFoyer, 'cm', 'Neige au foyer (1 450 m)', c.sources?.snowFoyer),
-      stat(c.snowRefuge, 'cm', 'Neige au refuge (1 700 m)', c.sources?.snowRefuge),
-      stat(openSki, `/${ski.length}`, 'Pistes de ski ouvertes'),
-      stat(openRaq, `/${raq.length}`, 'Itinéraires raquette ouverts'),
+      stat(c.snowFoyer, 'cm', 'Foyer · 1 450 m', c.sources?.snowFoyer),
+      stat(c.snowRefuge, 'cm', 'Refuge · 1 700 m', c.sources?.snowRefuge),
+      stat(openSki, `/${ski.length}`, 'Ski de fond'),
+      stat(openRaq, `/${raq.length}`, 'Raquettes'),
     );
     $('[data-card-foot]', card).textContent = detail || (c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.');
   }
@@ -287,7 +336,7 @@ if (data) {
     $('[data-groomed]').textContent = c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}` : 'Aucun damage enregistré pour le moment';
     $('[data-updated]').textContent = c.updatedAt ? `Informations mises à jour ${when(c.updatedAt)}.` : '';
     if (b) {
-      $('[data-groomed]').textContent = b.damage || (b.current ? 'Ouvertures confirmées par le bulletin du jour' : 'Vérifiez le bulletin officiel avant votre départ.');
+      $('[data-groomed]').textContent = b.damage || (b.current ? 'Bulletin du jour' : 'Vérifiez le bulletin officiel avant votre départ.');
       $('[data-updated]').textContent = detail;
       if (b.current) $('[data-season]').textContent = 'Neige et conditions';
     }
@@ -307,7 +356,7 @@ if (data) {
     for (const [selector,list] of [['[data-trails-ski]',ski],['[data-trails-raq]',raq]]) {
       const root = $(selector);
       if (!root) continue;
-      const visible = full ? list.filter(t => t.status === 'open') : list;
+      const visible = full && b ? list.filter(t => t.status === 'open') : list;
       root.replaceChildren(...visible.map(row));
       if (full) {
         root.previousElementSibling.append(h('span',{class:'total',text:String(visible.length)}));
@@ -321,12 +370,12 @@ if (data) {
     const only = (root.dataset.tarifs || '').split(',').map((x) => x.trim()).filter(Boolean);
     const tables = tarifs.tables.filter((t) => !only.length || only.includes(t.id));
     root.replaceChildren(...tables.map((t) => h('section', { class: 'table-block', id: t.id },
-      h('h3', { text: t.title }),
+      h('h2', { text: t.title }),
       t.intro ? h('p', { class: 'intro', text: t.intro }) : null,
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': t.title },
         h('table', { class: 'tarif' },
           h('thead', {}, h('tr', {}, ...t.columns.map((col, i) => h('th', { scope: 'col' }, col || h('span', { class: 'sr', text: 'Catégorie' }))))),
-          h('tbody', {}, ...t.rows.map((r) => h('tr', {}, ...r.map((cell, i) => (i === 0 ? h('th', { scope: 'row', text: cell, style: 'font-weight:500' }) : h('td', { text: cell && /^[\d,/ ]+$/.test(cell) ? `${cell} €` : cell }))))))),
+          h('tbody', {}, ...t.rows.map((r) => h('tr', {}, ...r.map((cell, i) => (i === 0 ? h('th', { scope: 'row', text: cell, style: 'font-weight:500' }) : h('td', { 'data-label': t.columns[i], text: cell && /^[\d,/ ]+$/.test(cell) ? `${cell} €` : cell || '—' }))))))),
       ),
       t.note ? h('p', { class: 'note', text: t.note }) : null)));
   });
@@ -334,7 +383,7 @@ if (data) {
   // événements
   const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const KIND = { sport: 'Sport', soiree: 'Soirée', stage: 'Stage', autre: 'Événement' };
-  const longDate = (iso) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T12:00:00Z`));
+  const longDate = (iso) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${iso}T12:00:00Z`));
   $$('[data-events]').forEach((root) => {
     const kind = root.dataset.kind;
     const limit = Number(root.dataset.limit || 0);
@@ -344,16 +393,17 @@ if (data) {
     root.replaceChildren(...list.map((e) => {
       const [, mo, da] = e.date.split('-');
       const range = e.dateEnd ? `Du ${longDate(e.date)} au ${longDate(e.dateEnd)}` : longDate(e.date);
-      const link = e.link ? h('a', { href: e.link, rel: 'noopener', text: 'En savoir plus' }) : null;
+      const link = e.link || (e.kind === 'soiree' && !document.body.classList.contains('page-soirees') ? '/soirees' : null);
       return h('li', { class: `event event--${e.kind}` },
         h('div', { class: 'event__date' }, h('b', { text: String(Number(da)) }), h('span', { text: MONTHS[Number(mo) - 1] })),
         h('div', {}, h('h3', { text: e.title }),
           h('p', { text: [range.charAt(0).toUpperCase() + range.slice(1), e.subtitle].filter(Boolean).join(' · ') }),
-          e.description ? h('p', { text: e.description }) : null, e.price ? h('p', { text: `Tarif : ${e.price}` }) : null, link),
+          e.description ? h('p', { text: e.description }) : null, e.price ? h('p', { text: `Tarif : ${e.price}` }) : null, link ? h('a',{href:link,rel:'noopener',text:'Détails et informations →','aria-label':'Détails et informations → '+e.title}) : null),
         h('span', { class: 'event__tag', text: KIND[e.kind] }));
     }));
   });
 
+  document.dispatchEvent(new CustomEvent('guide:ready',{detail:{tarifs,settings:s}}));
   // balisage schema.org des événements (lisible par les moteurs de recherche)
   if ($('[data-events]') && events.length) {
     const ld = {

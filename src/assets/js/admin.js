@@ -21,7 +21,7 @@ function h(tag, attrs = {}, ...kids) {
 async function api(method, path, body) {
   const r = await fetch(`/api${path}`, {
     method, credentials: 'same-origin',
-    headers: body ? { 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
@@ -56,8 +56,8 @@ const readOnly = () => !!me?.readOnly;
 // File d'attente : les écritures partent une par une, dans l'ordre (pas de mises à jour perdues).
 let queue = Promise.resolve();
 const enqueue = (fn) => { const run = queue.then(fn); queue = run.catch(() => {}); return run; };
-const loadPub = async () => (await fetch(`/api/public?fresh=1&t=${Date.now()}`, { cache: 'no-store' })).json();
-const SRC_LABEL = { meteo: 'estimation météo', old: 'ancienne saisie' };
+const loadPub = () => api('GET', '/public?fresh=1');
+
 
 // ---------------- connexion ----------------
 function loginView() {
@@ -77,8 +77,9 @@ function loginView() {
   h('label', { class: 'f' }, 'Mot de passe', h('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true })),
   h('button', { class: 'btn big', type: 'submit', text: 'Se connecter' }),
   h('a', { href: '/', text: '← Retour au site', style: 'text-align:center;padding:12px 0' }));
+  form.prepend(h('p',{class:'kicker',text:'Le Barioz · Accès réservé'}));
   app.replaceChildren(form);
-  form.email.focus();
+  if (matchMedia('(pointer: fine)').matches) form.email.focus();
 }
 
 // ---------------- onglet Aujourd'hui ----------------
@@ -462,4 +463,7 @@ async function boot() {
   pub = await loadPub();
   await render();
 }
-boot();
+boot().catch(() => {
+  app.replaceChildren(h('p',{class:'notice alert',role:'alert',text:'L’espace équipe ne répond pas. Vérifiez votre connexion.'}),
+    h('a',{class:'btn',href:'/admin',text:'Réessayer'}),h('a',{class:'btn btn--ghost',href:'/',text:'Retour au site'}));
+});

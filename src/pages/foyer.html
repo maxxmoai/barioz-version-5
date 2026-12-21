@@ -4,14 +4,17 @@
     <div class="page-head__bg" aria-hidden="true">{{media:foyer}}</div>
     <div class="wrap page-head__in">
       <p class="kicker">Accueil au foyer</p>
-      <h1>Forfaits, location &amp; foyer</h1>
-      <p class="lead"><span data-bind="hours">Tous les jours de 9h à 17h</span>. Renseignements au <a href="tel:+33476710647" data-bind-tel><span data-bind="phone">04 76 71 06 47</span></a>.</p>
+      <h1>Tarifs et location</h1>
+      <p class="lead">Horaires en saison · <span data-bind="hours">tous les jours de 9 h à 17 h</span>. Renseignements au <a href="tel:+33476710647" data-bind-tel><span data-bind="phone">04 76 71 06 47</span></a>.</p>
     </div>
   </section>
   <section class="section section--page">
     <div class="wrap">
       <p class="notice" data-message hidden></p>
-      <div class="split top mb-l">
+      <div id="budget" data-budget></div>
+      <nav class="jump" aria-label="Tarifs détaillés"><a href="#forfaits">Forfaits de ski</a><a href="#raquettes">Raquettes</a><a href="#location">Location</a><a href="#services">Services au foyer</a></nav>
+      <div data-tarifs="forfaits,raquettes,location"></div>
+      <div id="services" class="split top mb-l">
         <div class="prose">
           <h2>Sur place</h2>
           <ul>
@@ -24,7 +27,6 @@
         </div>
         <div class="callout mt-0"><p><strong>Où acheter ?</strong> Les forfaits annuels nationaux et Isère-Drôme se prennent uniquement en ligne sur <a data-bind-href="nationalPassUrl" href="https://www.nordic-isere.fr/pass-national/" rel="noopener">nordic-isere.fr</a>. La prévente des cartes annuelles Barioz et des cartes site se fait sur <a data-bind-href="forfaitsUrl" href="https://skipass.les7laux.com/fr/cart" rel="noopener">skipass.les7laux.com</a>. Support magnétique obligatoire.</p></div>
       </div>
-      <div data-tarifs="forfaits,raquettes,location"></div>
       <p class="notice alert" data-fallback hidden>Les tarifs ne peuvent pas être affichés pour le moment. Appelez le foyer au 04 76 71 06 47.</p>
     </div>
   </section>
