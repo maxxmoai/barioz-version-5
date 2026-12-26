@@ -1,26 +1,27 @@
-<!--meta:{"title":"Plan des pistes ski et raquette","desc":"Plan des pistes de ski de fond et parcours raquette du Barioz : 13 pistes de ski et 5 itinéraires raquette à télécharger.","path":"/pistes","nav":"pistes"}-->
+<!--meta:{"title":"Plan des pistes ski et raquettes","desc":"Plan des pistes de ski de fond et parcours raquette du Barioz : 13 pistes de ski et 5 itinéraires raquettes à télécharger.","path":"/pistes","nav":"pistes"}-->
 <main id="main">
   <section class="page-head simple-head">
 
     <div class="wrap page-head__in">
-      <p class="kicker">Ski &amp; raquette</p>
+      <p class="kicker">Ski et raquettes</p>
       <h1>Plan des pistes</h1>
       <p class="lead">13 pistes de ski de fond et 5 itinéraires raquettes.</p>
     </div>
   </section>
   <section class="section section--page">
     <div class="wrap">
-      <div class="btn-row btn-row--flush mb-l">
-        <a class="btn btn--ember" data-bind-href="planPistesPdf" href="/assets/docs/plan-pistes.pdf" rel="noopener">Plan des pistes à télécharger (PDF)</a>
-        <a class="btn" data-bind-href="planRaquettePdf" href="/assets/docs/parcours-raquette.pdf" rel="noopener">Parcours raquette à télécharger (PDF)</a>
-      </div>
       <div class="plan" data-plan></div>
+      <div class="btn-row btn-row--flush mb-l">
+        <a class="btn btn--ember" data-bind-href="planPistesPdf" href="/assets/docs/plan-pistes.pdf" rel="noopener">Plan des pistes à télécharger (PDF · 1,2 Mo)</a>
+        <a class="btn" data-bind-href="planRaquettePdf" href="/assets/docs/parcours-raquette.pdf" rel="noopener">Parcours raquettes (PDF · 796 Ko)</a>
+      </div>
+
       <div class="section__head"><h2 id="parcours">Choisir un parcours</h2><a href="/conditions">Voir les ouvertures →</a></div>
-      <p class="muted">Les numéros correspondent au plan. Seules les ouvertures confirmées portent un repère vert.</p>
-      <div data-trail-filter></div>
+      <p class="muted"><strong>Statuts du bulletin du jour.</strong> Le ski est interdit entre 17 h et 9 h. Une case non renseignée ne confirme aucun accès. Dépliez un parcours pour le situer ou le garder en favori. Les niveaux suivent les couleurs du plan. Vérifiez le damage pour votre technique au foyer.</p>
+      <div data-access-now class="access-now"></div><div data-trail-filter></div>
       <div class="cond-layout">
         <div class="panel"><h2>Pistes de ski</h2><ul class="trail-list" data-trails-ski></ul></div>
-        <div class="panel"><h2>Itinéraires raquette</h2><ul class="trail-list" data-trails-raq></ul>
+        <div class="panel"><h2>Itinéraires raquettes</h2><ul class="trail-list" data-trails-raq></ul>
           <p class="legend">Itinéraires balisés en « zone montagne », sous votre propre responsabilité. <a href="/foyer#raquettes">Tarif du ticket raquettes</a>.</p></div>
       </div>
       <a href="/refuge">Rejoindre le refuge →</a>

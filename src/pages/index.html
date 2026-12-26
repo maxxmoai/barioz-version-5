@@ -7,7 +7,7 @@
       <h1>Le Barioz</h1>
       <p class="baseline">Ski de fond et raquettes à 1 450 m</p>
       <div class="btn-row">
-        <a class="btn btn--ember" href="/pistes">Plan des pistes <span aria-hidden="true">↗</span></a>
+        <a class="btn btn--ember" href="/pistes">Plan des pistes <span aria-hidden="true">→</span></a>
         <a class="btn btn--ghost" href="/acces">Venir au foyer</a>
       </div>
     </div>
@@ -21,36 +21,35 @@
     <a class="snow-link" href="/conditions">Bulletin complet <span aria-hidden="true">→</span></a>
   </section>
   <div class="wrap daily-note"><p class="notice" data-message data-skip-closed hidden></p></div>
+  <section class="wrap discovery essentials">
+    <h2>Préparer ma sortie</h2>
+    <div class="jump"><a href="/foyer#budget">Calculer mon budget →</a><a href="/foyer#location">Louer le matériel →</a><a href="/pistes#parcours">Choisir une piste →</a></div>
+  </section>
+  <section class="wrap" id="webcam">
+    <div class="section__head"><h2>Webcam du Crêt du Poulet</h2><a data-bind-href="meteoUrl" href="https://www.meteoblue.com/">Météo ↗</a></div>
+    <p>Au refuge à 1 700 m, la neige peut être différente de celle du foyer à 1 450 m.</p>
+    <div data-webcam></div>
+  </section>
   <section class="wrap discovery">
-    <h2>Préparer sa sortie</h2>
+    <h2>Découvrir le Barioz</h2>
     <div class="features">
-      <a href="/foyer">
-        <div>{{media:foyer||decor}}</div>
-        <h3>Forfaits et location</h3>
-        <p>Calculer le prix de sa journée</p>
-      </a>
-      <a href="/refuge">
-        <div>{{media:refuge||decor}}</div>
-        <h3>Le Crêt du Poulet</h3>
-        <p>Réserver un repas ou une nuit au refuge</p>
-      </a>
-      <a href="/pistes#parcours">
-        <div>{{media:pistes||decor}}</div>
-        <h3>Ski et raquettes</h3>
-        <p>Retrouver les 18 itinéraires du domaine</p>
-      </a>
+      <a href="/pistes?sport=1#parcours"><div>{{media:pistes||decor}}</div><h3>Ski de fond</h3><p>Classique ou skating, du foyer aux crêtes.</p></a>
+      <a href="/pistes?sport=3#parcours"><div>{{media:hero||decor}}</div><h3>Raquettes</h3><p>Cinq itinéraires de 50 minutes à 3 heures.</p></a>
+      <a href="#famille"><div>{{media:association||decor}}</div><h3>En famille</h3><p>Où commencer avec les enfants ?</p></a>
+      <a href="/refuge"><div>{{media:refuge||decor}}</div><h3>Le refuge</h3><p>Déjeuner ou dormir au Crêt du Poulet.</p></a>
     </div>
   </section>
-  <section class="section section--tint">
-    <div class="wrap preview-pair">
-      <div>
-        <div class="section__head"><h2>À l’agenda</h2><a href="/evenements">Tout voir →</a></div>
-        <ul class="events" data-events data-limit="3"></ul>
-      </div>
-      <div id="webcam">
-        <div class="section__head"><h2>Webcam du Crêt du Poulet</h2></div>
-        <div data-webcam></div>
-      </div>
+  <section class="wrap lodge">
+    <div>{{media:soirees|Fenêtre éclairée du refuge}}</div>
+    <div><p class="kicker">À 1 700 m</p><h2>Une soirée au refuge</h2><p>À la tombée du jour, les bénévoles dressent la table. Au menu, fondue savoyarde ou croziflette. Pour rester jusqu’au matin, réservez une place au dortoir.</p><a href="/refuge">Repas et nuitées →</a></div>
+  </section>
+  <section class="wrap discovery preview-pair">
+    <div><div class="section__head"><h2>À l’agenda</h2><a href="/evenements">Tout voir →</a></div><ul class="events" data-events data-limit="3"></ul></div>
+    <div class="faq" id="famille"><h2>Première visite ?</h2>
+      <details><summary>Comment organiser ma journée ?</summary><p>Consultez le <a href="/conditions">bulletin du jour</a>, rejoignez le <a href="/acces">parking du foyer</a>, puis passez à l’accueil pour le forfait et le matériel. Prévoyez un retour avant 17 h à ski.</p></details>
+      <details><summary>Où débuter avec des enfants ?</summary><p>La Petite Forêt part du foyer en raquettes (1,4 km). À ski, Les Môilles est une verte de 4,5 km. Les boucles vertes de 1 km partent du refuge, en altitude. <a href="/pistes?level=1&amp;state=1#parcours">Voir les vertes annoncées ouvertes</a>.</p></details>
+      <details><summary>Classique ou skating ?</summary><p>En classique, on avance dans les traces parallèles. En skating, on pousse latéralement sur la largeur damée. Pour un premier essai, demandez conseil au foyer avant de louer.</p></details>
+      <details><summary>Où manger et se réchauffer ?</summary><p>Petite restauration au foyer. Pour un repas en altitude, consultez les <a href="/refuge">modalités du refuge</a> avant la montée.</p></details>
     </div>
   </section>
 </main>

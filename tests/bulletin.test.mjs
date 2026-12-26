@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { seedTrails } from '../lib/seed.js';
-import { extract, project, bulletin } from '../lib/bulletin.js';
+import { extract, project, bulletin, temporaryLine } from '../lib/bulletin.js';
 import { get, set } from '../lib/store.js';
 
 process.env.DATA_FILE = join(mkdtempSync(join(tmpdir(),'bulletin-')), 'db.json');
@@ -16,8 +16,13 @@ const rows = kind => seedTrails().filter(t=>t.kind===kind).map(t=>{
 const html = '<p>Lundi 21 décembre 2026</p><table>'+row('Hauteur de neige au foyer','0')+
   row('ITINERAIRES RAQUETTE','état des itinéraires')+rows('raquette')+
   row('PISTES DE SKI','ouvert','fermé')+rows('ski')+'</table>';
+assert.ok(temporaryLine('<p>tél provisoire en attendant le rétablissement : </p><p>04 76 08 75 00</p>'));
+assert.equal(temporaryLine('<p>tél provisoire : 04 76 01 02 03</p>'),false);
 const report=extract(html);
 assert.deepEqual(report.open,['s1','r3']);
+assert.deepEqual(report.closed,[]);
+assert.deepEqual(extract(html.replace('>X</td><td>x<','></td><td>x<').replace('>OUVERT<','>FERMÉ<')).closed,['s2','r3']);
+assert.equal(extract('<p>Fermeture exceptionnelle du domaine</p>'+html).closed.length,18);
 assert.equal(report.values.snowFoyer,0);
 assert.equal(report.values.snowRefuge,null);
 assert.throws(()=>extract(html.replace('ouvert','fermé')));

@@ -48,7 +48,7 @@ async function stub(page, { cam = false } = {}) {
   await page.route(/usercontent\.one/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
 }
 
-const PAGES = ['/', '/conditions', '/pistes', '/foyer', '/refuge', '/soirees', '/evenements', '/scolaires', '/association', '/acces'];
+const PAGES = ['/en','/', '/conditions', '/pistes', '/foyer', '/refuge', '/soirees', '/evenements', '/scolaires', '/association', '/acces'];
 const problems = [];
 let checks = 0;
 const ok = (m) => console.log(`  ok ${++checks} ${m}`);
@@ -98,18 +98,18 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   await page.goto(`${base}/foyer`, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('table.tarif').count(), 3);
   assert.match(await page.locator('#location').innerText(), /Skating/);
-  assert.match(await page.locator('#budget output').innerText(),/21,00/);
+  assert.match(await page.locator('#budget output').innerText(),/21,90/);
   await page.selectOption('#activity','raquettes');
-  assert.match(await page.locator('#budget output').innerText(),/10,50/);
+  assert.match(await page.locator('#budget output').innerText(),/10,80/);
   await page.uncheck('#rental');
   assert.match(await page.locator('#budget output').innerText(),/2,50/);
   await page.click('#budget .estimate > button');
   await page.selectOption('#profile2','junior');
   await page.selectOption('#quantity2','2');
   await page.selectOption('#duration2','half');
-  assert.match(await page.locator('#budget output').innerText(),/30,50/);
+  assert.match(await page.locator('#budget output').innerText(),/31,10/);
   await page.uncheck('#pass2');
-  assert.match(await page.locator('#budget output').innerText(),/18,50/);
+  assert.match(await page.locator('#budget output').innerText(),/19,10/);
   await page.click('#budget .choices:nth-child(2) button');
   assert.match(await page.locator('#budget output').innerText(),/2,50/);
   ok('famille, location seule à la demi-journée et suppression');
@@ -125,6 +125,17 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   assert.equal(await page.locator('.trail:visible').count(),14);
   await page.click('[data-trail-filter] button[value=raq]');
   assert.equal(await page.locator('.trail:visible').count(),5);
+  await page.selectOption('select[name=level]','1');
+  await page.selectOption('select[name=km]','1');
+  assert.equal(await page.locator('.trail:visible').count(),2);
+  await page.locator('.trail:visible summary').first().click();
+  await page.locator('details[open] .path-info button').first().click();
+  assert.ok(await page.locator('.locator').isVisible());
+  await page.locator('details[open] .path-info button').last().click();
+  await page.reload();
+  await page.getByRole('button',{name:'★ Mes favoris'}).click();
+  assert.equal(await page.locator('.trail:visible').count(),1);
+  ok('filtres combinés, position du parcours et favori persistant');
   ok('filtres agenda, ouvertures et raquettes');
   // menu mobile
   await page.setViewportSize({ width: 390, height: 844 });

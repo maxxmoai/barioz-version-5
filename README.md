@@ -1,3 +1,9 @@
+## Repères du 26 décembre 2026
+
+Les tarifs 2026–2027 sont relevés sur les pages du foyer, du refuge et des animations. Seules les anciennes grilles identiques aux données initiales sont remplacées. Après une modification manuelle, actualiser la date du relevé. L’accueil officiel est contrôlé avec le bulletin pour détecter le numéro provisoire vérifié. Une suppression de cette annonce rétablit le numéro habituel.
+
+Les fiches reprennent les deux plans PDF. Les points sont des repères graphiques, pas des traces GPS. Les alertes utilisent le stockage de session et nécessitent un onglet actif. Les favoris et le thème sont locaux. La fiche anglaise est accessible à /en. Pour un futur domaine, définir SITE_URL et configurer la redirection chez Vercel après vérification de propriété.
+
 ## Guide indépendant du Barioz
 
 Installer Node 22 ou plus récent et lancer `npm ci`, puis `npm test` et `npm run dev`. Le serveur local génère des comptes de démonstration. Ne jamais exposer ce serveur en production.

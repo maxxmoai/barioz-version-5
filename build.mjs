@@ -155,6 +155,7 @@ async function build() {
       .replace('{{scripts}}', meta.scripts || '<script type="module" src="/assets/js/site.js"></script>');
 
     let out = withVersions(page).replace(new RegExp(`data-nav="${meta.nav}"`, 'g'), `data-nav="${meta.nav}" aria-current="page"`);
+    if(meta.nav==='en') out=out.replace('lang="fr"','lang="en"').replace('fr_FR','en_GB').replace('<header ','<header lang="fr" ').replace('<footer ','<footer lang="fr" ');
     const tokens = [...out.matchAll(/\{\{media:([\w-]+)(?:\|([^}]*))?\}\}/g)];
     for (const t of tokens) out = out.replace(t[0], await media(t[1], t[2] || ''));
     for (const t of [...out.matchAll(/\{\{optimg:([\w-]+)(?:\|([^}]*))?\}\}/g)]) out = out.replace(t[0], await optimg(t[1], t[2] || ''));

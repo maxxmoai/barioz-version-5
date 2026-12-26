@@ -5,7 +5,9 @@
       <p>Guide indépendant du Barioz</p>
 
       <p><a href="tel:+33476710647" data-bind-tel><span data-bind="phone">04 76 71 06 47</span></a></p>
-      <p class="muted" data-bind="hours">Tous les jours de 9h à 17h</p>
+      <p data-temporary hidden>Numéro provisoire du foyer</p>
+      <p><a href="mailto:domaine.barioz@gmail.com">domaine.barioz@gmail.com</a></p>
+      <p class="muted" data-bind="hours">Tous les jours de 9 h à 17 h</p>
     </div>
     <div>
       <p class="footer__title">Sur place</p>
@@ -31,22 +33,23 @@
       <ul class="plain">
         <li><a data-bind-href="sevenLauxUrl" href="http://www.co7lauxnordique.fr" rel="noopener">CO 7 Laux nordique</a></li>
         <li><a data-bind-href="meteoUrl" href="https://www.meteoblue.com/fr/meteo/semaine/les-sept-laux-le-pleynet_france_8426489" rel="noopener">Météo Les Sept Laux</a></li>
-        <li><a href="/admin" rel="nofollow">Espace équipe</a></li>
-        <li><a href="/admin#coach" rel="nofollow">Espace coach</a></li>
+        <li><a href="/en" lang="en">English visitor guide</a></li>
+        <li><label>Affichage <select id="theme"><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></label></li>
       </ul>
     </div>
   </div>
   <div class="wrap footer__legal">
     <details>
       <summary>À propos de ce guide et des données</summary>
-      <p>Ce guide indépendant reprend les ouvertures du <a href="https://espacenordiquedubarioz.fr/enneigement">bulletin du Barioz</a>. Les vérifications sont prévues toutes les 30 minutes. Une case vide ne confirme ni ouverture ni fermeture.</p>
+      <p>Ce guide indépendant n’est pas édité par le foyer. Il reprend les ouvertures du <a href="https://espacenordiquedubarioz.fr/enneigement">bulletin du Barioz</a>. Les vérifications sont prévues toutes les 30 minutes. Une case vide ne confirme ni ouverture ni fermeture.</p>
       <p>Les tarifs, horaires et événements sont saisis séparément. Vérifiez-les auprès du foyer avant de réserver.</p>
-      <p>Votre navigateur garde une copie locale du guide pour les zones sans réseau. Les ouvertures sont masquées hors connexion. La webcam et la carte utilisent les services externes d’Epok et d’OpenStreetMap.</p>
+      <p>Votre navigateur garde une copie locale du guide pour les zones sans réseau. Les ouvertures sont masquées hors connexion. Vos favoris et le thème sont enregistrés sur cet appareil. Vous pouvez les effacer dans les données du site. Les alertes sont limitées à l’onglet du bulletin. La webcam et la carte utilisent les services externes d’Epok et d’OpenStreetMap.</p>
     </details>
+    <p class="staff-links"><a href="/admin" rel="nofollow">Équipe</a> · <a href="/admin#coach" rel="nofollow">Coach</a></p>
   </div>
 </footer>
 <nav class="dock" aria-label="Actions rapides">
-  <a href="/conditions" class="dock__main">Bulletin</a>
-  <a href="tel:+33476710647" data-bind-tel>Appeler le foyer</a>
-  <a href="/acces">Accès</a>
+  <a href="/conditions" class="dock__main"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h16v18H4z M8 8h8M8 12h8M8 16h4"/></svg>Bulletin</a>
+  <a href="tel:+33476710647" data-bind-tel><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3H3Q2 20 21 21V16L16 14L13 16Q8 13 8 10L10 8L8 3Z"/></svg>Appeler le foyer</a>
+  <a href="/acces"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg>Accès</a>
 </nav>
