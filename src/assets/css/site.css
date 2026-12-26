@@ -146,12 +146,14 @@ p { margin: 0 0 1em; text-wrap: pretty; }
 @media (max-width: 1040px) {
   .menu-btn { display: block; }
   .nav { position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; align-items: stretch; gap: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 6px 20px 20px; display: none; max-height: calc(100dvh - var(--header-h)); overflow: auto; }
-  .nav.open { display: flex; }
+  .nav.open {display:block;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .nav.open a {display:flex;align-items:center;min-height:48px;white-space:normal}
+  html:has(.nav.open){overflow:hidden}
   .nav > a { padding: 15px 6px; border-bottom: 1px solid var(--line); font-size: 1.08rem; border-radius: 0; }
   .nav a[aria-current="page"]::after { display: none; }
   .nav a[aria-current="page"] { color: var(--accent-text); }
   .nav__more > button { display: none; }
-  .nav__panel { display: contents; }
+  .nav__panel, .nav__panel.open { display:grid; position:static; padding:0; border:none; box-shadow:none; min-width:0; background:none }
   .nav__panel a { padding: 15px 6px; border-bottom: 1px solid var(--line); font-size: 1.08rem; border-radius: 0; background: none; }
   .nav .nav__cta { margin: 16px 0 0; text-align: center; justify-content: center; }
   .nav .nav__phone { display: flex; justify-content: center; margin-top: 10px; border: 2px solid var(--line); border-radius: 10px; font-weight: 600; }
@@ -467,7 +469,7 @@ table.tarif { width: 100%; border-collapse: collapse; min-width: 440px; font-siz
   .nums--col div {gap:15px}
 }
 html:has(.nav.open) .dock {display:none}
-@media (max-width:760px){html {scroll-padding-bottom:72px} .nav.open {max-height:calc(100dvh - var(--header-h) - 64px)}}
+@media (max-width:760px){html {scroll-padding-bottom:72px}}
 @media print {.hero {display:none} .page-head {background:none;color:black} .page-head h1,.page-head .lead {color:black}}
 .plan-window {overflow:auto;width:min(94vw,112svh);height:min(68vw,72svh);overscroll-behavior:contain;background:white;border-radius:12px}
 .lightbox .plan-window img {width:100%;height:100%;object-fit:contain;max-height:none;max-width:none}
@@ -778,11 +780,11 @@ a{text-decoration-thickness:1px}
 }
 
 /* Logotype de l'association sur fond blanc, même en mode sombre. */
-.brand:has(>small) {flex-direction:column;justify-content:center;gap:1px;width:max-content}
-.brand:has(>small) img {width:134px;height:auto;background:white;border-radius:6px;padding:1px 5px}
+.brand {flex-direction:column;justify-content:center;gap:1px;width:max-content}
+.brand img {width:134px;height:auto;background:white;border-radius:6px;padding:1px 5px}
 .brand>small {font:700 9px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.105em;color:var(--muted)}
 @media(max-width:800px){
- .brand:has(>small) img {width:116px}
+ .brand img {width:116px}
  .brand>small {font-size:8px}
 }
 .webcam__frame:not(:disabled)::after {content:'⛶';position:absolute;bottom:12px;right:12px;background:#071e40dc;color:white;border:1px solid #fff9;border-radius:10px;font:26px/42px sans-serif;width:44px}
@@ -878,7 +880,7 @@ dialog.camera-view {width:100vw;height:100vh;height:100dvh;max-width:none;max-he
  .selectors{grid-template-columns:repeat(2,minmax(0,1fr))}
  .lodge,.arrival{grid-template-columns:1fr}
  .site-header.is-scrolled .site-header__in{min-height:56px}
- .site-header.is-scrolled .brand:has(>small) img{width:93px}
+ .site-header.is-scrolled .brand img{width:93px}
  .site-header.is-scrolled .brand>small{font-size:9px}
  .dock a{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
  .dock a.dock__main{background:var(--surface);color:var(--head)}

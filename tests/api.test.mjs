@@ -61,6 +61,11 @@ const admin = await login('admin');
 {
   const settings = (await call('GET','/api/settings',{cookie:admin})).json;
   assert.equal((await call('PUT','/api/settings',{cookie:admin,body:settings})).status,200);
+  for(const facts of [{closing:'06:00'},{opening:'25:00'},{beds:-1},{s1_km:'abc'},{s1_level:'42'}]){
+    assert.equal((await call('PUT','/api/settings',{cookie:admin,body:{facts}})).status,400);
+  }
+  assert.equal((await call('GET','/api/public')).json.settings.facts.beds,23);
+  ok('horaires, places et fiches parcours invalides refusés');
   assert.equal((await call('PUT','/api/settings',{cookie:admin,body:{planPistesPdf:'/inconnu'}})).status,400);
   assert.equal((await call('POST','/api/events',{cookie:admin,body:{kind:'sport',title:'Date',date:'2099-02-31'}})).status,400);
   assert.equal((await call('PUT','/api/tarifs',{cookie:admin,body:{tables:[null]}})).status,400);

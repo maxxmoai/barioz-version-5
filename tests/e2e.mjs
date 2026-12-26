@@ -142,6 +142,7 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.click('[data-menu-btn]');
   assert.ok(await page.locator('#nav.open').isVisible());
+  assert.ok(await page.locator('#nav a').evaluateAll(links=>links.every((link,i)=>!i||link.getBoundingClientRect().top>=links[i-1].getBoundingClientRect().bottom-1)));
   await page.click('#nav a[data-nav="refuge"]');
   await page.waitForURL(/\/refuge/);
   ok('menu mobile : ouverture + navigation');
@@ -236,6 +237,25 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   await page.click('button:has-text("Tarifs")');
   await page.waitForSelector('text=Enregistrer les tarifs');
   ok('admin : éditeur de tarifs');
+  await page.setViewportSize({width:390,height:844});
+  await page.click('#tab-settings');
+  await page.fill('.editor input[type=search]','dortoir');
+  await page.fill('[name=beds]','24');
+  await page.fill('.editor input[type=search]','Ramiettes');
+  await page.fill('[name=s2_km]','6.5');
+  await page.fill('.editor input[type=search]','fermeture');
+  await page.fill('.editor input[type=search]','Fin du ski');
+  await page.fill('[name=closing]','16:45');
+  await page.click('.editor [type=submit]');
+  await page.waitForSelector('text=Réglages enregistrés',{timeout:5000});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.goto(base+'/refuge');
+  await page.waitForSelector('[data-fact=beds]:has-text("24")',{timeout:5000});
+  assert.equal(await page.innerText('[data-fact=closing]'),'16 h 45');
+  await page.goto(base+'/pistes');
+  await page.waitForSelector('[data-id=s2] summary');
+  assert.match(await page.innerText('[data-id=s2] summary'),/6,5 km/);
+  ok('réglages sur mobile, conservation des modifications et publication locale');
   await page.close();
 }
 // ---- mauvais mot de passe ----
@@ -308,7 +328,7 @@ async function loginAs(who, viewport = { width: 390, height: 844 }) {
   ok('webcam coupée : message clair au lieu d’un bloc vide');
   await page.goto(`${base}/pistes`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.plan__zoom img');
-  assert.ok(await page.locator('a:has-text("Plan des pistes à télécharger")').isVisible());
+  assert.ok(await page.locator('a[data-bind-href="planPistesPdf"]:has-text("PDF")').isVisible());
   await page.click('.plan__zoom');
   assert.ok(await page.locator('dialog.lightbox[open] img').isVisible());
   await page.keyboard.press('Escape');

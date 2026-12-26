@@ -16,7 +16,7 @@ function cents(tables, id, label, column) {
   return /^\d+(\.\d{1,2})?$/.test(raw) ? Math.round(Number(raw) * 100) : null;
 }
 
-function dailyBudget(root, tables) {
+function dailyBudget(root, tables, facts) {
   const title = element('h2', 'Calculer ma sortie');
   const list = element('div', null, { class: 'party' });
   const add = element('button', '+ Ajouter une personne', { type: 'button' });
@@ -54,11 +54,11 @@ function dailyBudget(root, tables) {
       raquettes: 'Raquettes adulte',
     });
     const age = select('Tarif', 'profile', {
-      adult: 'Adulte 17–70 ans',
-      junior: 'Junior 6–16 ans',
-      student: 'Étudiant 17–70 ans',
-      reduced: '71–75 ans',
-      senior: '76 ans et plus',
+      adult: facts.adult,
+      junior: facts.junior,
+      student: facts.student,
+      reduced: facts.reduced,
+      senior: facts.senior,
     });
     const quantity = select(
       'Nombre',
@@ -126,11 +126,11 @@ function dailyBudget(root, tables) {
         ? /^Raquettes .*· Adulte$/i
         : activity.value === 'skating'
           ? discounted
-            ? /^Skating .*· Junior 6-16 ans \/ Senior 71\+$/i
-            : /^Skating · Adulte 17-70 ans$/i
+            ? /^Skating .*· Junior\b/i
+            : /^Skating · Adulte\b/i
           : discounted
-            ? /^Alternatif .*· Junior 6-16 ans \/ Senior 71\+$/i
-            : /^Alternatif · Adulte 17-70 ans$/i;
+            ? /^Alternatif .*· Junior\b/i
+            : /^Alternatif · Adulte\b/i;
       const price = rental.checked
         ? cents(tables, 'location', equipment, duration.value === 'half' ? '½ journée' : 'Journée')
         : 0;
@@ -186,28 +186,6 @@ function filters(root, labels, apply) {
   select('all');
 }
 
-// Plan panoramique 2600 × 2321 et tableau du plan raquettes.
-// Repères sur l’illustration 800 × 714, jamais des coordonnées GPS.
-const routes = {
-  s1: [8, 1, 527, 565, 'Aller-retour au refuge du Crêt du Poulet.'],
-  s2: [6, 1, 693, 446, 'Aller-retour à l’est du foyer.'],
-  s3: [2.5, 1, 636, 481, 'Aller-retour près de l’atelier pédagogique.'],
-  s4: [5.5, 1, 513, 425, 'Petite boucle de Belle Aiguette.'],
-  s5: [4.5, 0, 464, 450, 'La piste verte au départ du foyer.'],
-  s6: [1, 0, 290, 498, 'Une boucle courte au niveau du refuge.'],
-  s7: [2, 1, 222, 584, 'Une boucle autour du secteur du Crêt.'],
-  s8: [1, 0, 222, 569, 'Un kilomètre sur le plateau du Crêt.'],
-  s9: [3, 1, 166, 444, 'Dans le secteur du Prayet, côté Levant.'],
-  s10: [7, 2, 94, 477, 'Boucle rouge du secteur de la Grande Teppe.'],
-  s11: [9, 2, 187, 367, 'La plus longue piste rouge du plan.'],
-  s12: [2.5, 1, 262, 434, 'Dans la direction du Crêt Luisard.'],
-  s13: [6, 3, 323, 291, 'La piste noire des crêtes, en altitude.'],
-  r1: [5, 1, 376, 369, 'Boucle du foyer au refuge.', 380, '3 h'],
-  r2: [1.7, 1, 524, 439, 'Par le secteur de Belle Aiguette.', 130, '1 h 15'],
-  r3: [1.4, 0, 665, 445, 'Courte boucle en forêt au départ du foyer.', 75, '50 min'],
-  r4: [1.6, 1, 186, 440, 'Du refuge à la clairière du Levant.', 115, '1 h 15'],
-  r5: [1.1, 0, 301, 560, 'Petit circuit vers le belvédère.', 75, '50 min'],
-};
 const readLocal = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem('bz-' + key)) ?? fallback;
@@ -223,7 +201,24 @@ function saveLocal(key, value) {
     return false;
   }
 }
-function routePicker(root, trails) {
+function routePicker(root, trails, facts) {
+  const routes = Object.fromEntries(
+    trails.map(({ id }) => {
+      const value = (k) => facts[id + '_' + k];
+      return [
+        id,
+        [
+          value('km'),
+          Number(value('level')),
+          value('x'),
+          value('y'),
+          value('description'),
+          value('rise'),
+          value('time'),
+        ],
+      ];
+    }),
+  );
   const saved = new Set(readLocal('stars', []));
   const map = document.querySelector('.plan__zoom');
   const marker = element('span', '', { class: 'locator', 'aria-hidden': 'true', hidden: '' });
@@ -296,8 +291,14 @@ function routePicker(root, trails) {
       const id = row.dataset.id;
       const [km, difficulty] = routes[id] || [];
       const ski = id.startsWith('s');
-      const trip=row.querySelector('.path-info a');
-      if(trip && ski) trip.href='/foyer?route='+id+'&sport='+(activity.selectedIndex===2?'skating':'classique')+'#budget';
+      const trip = row.querySelector('.path-info a');
+      if (trip && ski)
+        trip.href =
+          '/foyer?route=' +
+          id +
+          '&sport=' +
+          (activity.selectedIndex === 2 ? 'skating' : 'classique') +
+          '#budget';
       const dist = km < 3 ? 1 : km <= 5 ? 2 : km <= 10 ? 3 : 4;
       const filterStatus = ['', 'open', 'closed', 'unknown'][state.selectedIndex];
       row.hidden =
@@ -319,11 +320,11 @@ function routePicker(root, trails) {
     if (!routes[id] || !t) continue;
     const [km, d, x, y, description, rise, time] = routes[id];
     const ski = t.kind === 'ski';
-    const start = t.num <= (ski ? 5 : 3) ? 'Foyer' : 'Refuge';
+    const start = facts[id + '_start'];
     const detail = element('details');
     const summary = element('summary');
     const name = row.querySelector('.trail__name');
-    const grade = ski ? levels[d] : d ? 'Bleu · moyen' : 'Vert · facile';
+    const grade = ski ? levels[d] : d === 0 ? 'Vert · facile' : d === 1 ? 'Bleu · moyen' : levels[d];
     name.append(
       element('span', grade + ' · ' + String(km).replace('.', ',') + ' km', { class: 'trail__sub' }),
     );
@@ -336,9 +337,8 @@ function routePicker(root, trails) {
         'Départ · ' + start + ' — ' + (ski ? 'Ski classique et skating selon le damage' : 'Raquettes'),
       ),
     );
-    info.append(
-      element('p', rise ? 'Dénivelé · ' + rise + ' m — ' + time : 'Durée et dénivelé à confirmer au foyer.'),
-    );
+    const metrics = [rise !== '' ? 'Dénivelé ' + rise + ' m' : '', time].filter(Boolean);
+    if (metrics.length) info.append(element('p', metrics.join(' · ')));
     if (start === 'Refuge')
       info.append(element('small', 'La montée depuis le foyer s’ajoute à cette distance.'));
     const actions = element('div', null, { class: 'jump' });
@@ -392,7 +392,7 @@ document.addEventListener(
   ({ detail: { tarifs, settings, trails: allTrails, bulletin, staleAt } }) => {
     const budget = document.querySelector('[data-budget]');
     if (budget) {
-      dailyBudget(budget, tarifs.tables);
+      dailyBudget(budget, tarifs.tables, settings.facts);
       const params = new URLSearchParams(location.search);
       const route = allTrails.find((t) => t.id === params.get('route'));
       if (route) {
@@ -424,7 +424,7 @@ document.addEventListener(
         });
     }
     const trails = document.querySelector('[data-trail-filter]');
-    if (trails) routePicker(trails, allTrails);
+    if (trails) routePicker(trails, allTrails, settings.facts);
     const directions = document.querySelector('[data-directions]');
     if (
       directions &&
@@ -456,7 +456,11 @@ document.addEventListener(
           trip.textContent = 'Ouvrez Google Maps pour calculer le trajet.';
           return;
         }
-        const { city, time, km, via } = town.dataset;
+        const { city } = town.dataset;
+        const key = 'drive_' + cities.indexOf(town) + '_';
+        const time = settings.facts[key + 'time'];
+        const km = String(settings.facts[key + 'km']).replace('.', ',');
+        const via = settings.facts[key + 'via'];
         const road = [...document.querySelectorAll('[data-road]')].find((r) => r.dataset.road === city);
         route.setAttribute('d', road.getAttribute('d'));
         trip.replaceChildren(

@@ -15,13 +15,13 @@
 
       <div data-access-now class="access-now"></div>
       <p class="freshness" data-updated></p>
-      <div class="watch"><button id="watch" type="button" class="chip-btn" hidden></button><span role="status">Alertes facultatives dans cet onglet ouvert, lors des actualisations.</span></div>
-      <p>Ouvertures annoncées pour la journée, indépendamment de l’heure de consultation. <a href="/pistes#parcours">Voir aussi les fermetures et les parcours non renseignés</a>.</p>
+      <div class="watch"><button id="watch" type="button" class="chip-btn" hidden></button><span role="status">Onglet ouvert uniquement.</span></div>
+      <p><a href="/pistes#parcours">Tous les statuts du jour →</a>.</p>
       <div class="conditions-grid">
           <div class="panel">
             <h2 id="ski">Ski de fond</h2>
             <ul class="trail-list" data-trails-ski></ul>
-            <p class="legend">Carte magnétique obligatoire pour les forfaits. Accès interdit de 17 h à 9 h pendant le damage.</p>
+            <p class="legend">Accès interdit de <span data-fact="closing">17 h</span> à <span data-fact="opening">9 h</span> pendant le damage.</p>
           </div>
           <div class="panel">
             <h2 id="raquettes">Raquettes</h2>
@@ -52,7 +52,7 @@
       </div>
       <div id="webcam" class="panel panel--cam">
         <h2>Webcam du Crêt du Poulet</h2>
-        <p>Vue du refuge à 1 700 m. Conditions distinctes du foyer à 1 450 m.</p><div data-webcam></div>
+        <p>Altitude · <span data-fact="hutAltitude">1 700</span> m</p><div data-webcam></div>
       </div>
     </div>
   </section>

@@ -68,6 +68,7 @@ document.addEventListener('keydown', (e) => {
   if (morePanel?.classList.contains('open')) { closeMore(); moreBtn.focus(); }
   else if (nav?.classList.contains('open')) { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
 });
+matchMedia('(max-width:1040px)').addEventListener('change',closeMenu);
 const header = $('[data-header]');
 if (header) {
   const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
@@ -86,7 +87,7 @@ $$('[data-video]').forEach((box) => {
 });
 
 // ----- données : 9,5 s maximum, puis dernière version connue (réseau faible en station) -----
-const CACHE_KEY = 'bz:public:v2';
+const CACHE_KEY = 'bz:public:v3';
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { return null; } };
 let data;
 let staleAt = null;
@@ -294,7 +295,7 @@ function mountPlan(root, s) {
   const zoom = h('button', { type: 'button', class: 'plan__zoom', 'aria-label': 'Agrandir le plan des pistes' }, img);
   zoom.addEventListener('click', () => lightbox(local ? '/assets/img/photos/plan-pistes-2000.webp' : img.src, img.alt));
   img.addEventListener('error', () => { root.replaceChildren(h('p', { class: 'muted', text: 'L’aperçu du plan est indisponible : utilisez le bouton de téléchargement (PDF) ci-dessous.' })); });
-  root.replaceChildren(zoom, h('p', { class: 'legend', text: 'Agrandissez le plan ou situez une piste depuis sa fiche.' }));
+  root.replaceChildren(zoom);
 }
 
 // ----- carte intégrée (OpenStreetMap) : un repère à la fois, on bascule entre foyer / refuge / Crêt du Poulet -----
@@ -328,6 +329,19 @@ if (data) {
   const { conditions: c, trails, events, tarifs, settings: s, snowStates } = data;
 
   const b = data.bulletin;
+  const facts = s.facts;
+  const showTime = value => value.replace(/^0(?=[1-9])/,'').replace(':00',' h').replace(':',' h ');
+  const opening=showTime(facts.opening), closing=showTime(facts.closing);
+  for(const node of $$('[data-fact]')){
+    const key=node.dataset.fact;
+    const value=facts[key];
+    if(value===undefined)continue;
+    node.textContent=/^\d{2}:\d{2}$/.test(value)?showTime(value):
+      /^\d{4}-\d{2}-\d{2}$/.test(value)?fmtDay(new Date(value+'T12:00Z')):
+      typeof value==='number'?value.toLocaleString('fr-FR'):value;
+  }
+  for(const link of $$('[data-mail]'))link.href='mailto:'+facts.email;
+
   const offset = staleAt ? 0 : (Date.parse(data.serverTime)-Date.now() || 0);
   const localNow = () => new Date(Date.now()+offset);
   const parisDate = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(localNow());
@@ -341,9 +355,11 @@ if (data) {
     Object.assign(c, {season:'waiting', snowFoyer:null, snowRefuge:null, airTemp:null, snowTemp:null, humidity:null, avalancheRisk:null, snowStates:[]});
     trails.forEach(t => { t.status = 'unknown'; });
   }
-  const clock = new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'});
-  const hour = () => Number(clock.formatToParts(localNow()).find(p=>p.type==='hour').value);
-  const slot = () => hour()<9 ? 'before' : hour()<17 ? 'day' : 'after';
+  const clock = new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const slot = () => {
+    const at=clock.format(localNow());
+    return at<facts.opening?'before':at<facts.closing?'day':'after';
+  };
   const period = slot();
   if (b && !staleAt) {
     const firstDay = parisDate();
@@ -401,9 +417,9 @@ if (data) {
   const shut = c.season==='closed';
   const skiAccess = unavailable ? 'Bulletin indisponible' : shut ? 'Domaine fermé' :
     period==='after' ? 'Ski fermé pour le damage' :
-    period==='before' ? 'Ski fermé · reprise à 9 h sous réserve' :
+    period==='before' ? 'Ski fermé · reprise à '+opening+' sous réserve' :
     waiting ? 'En attente du bulletin du jour' :
-    openSki ? 'Ski ouvert jusqu’à 17 h' : 'Ski · aucune ouverture confirmée';
+    openSki ? 'Ski ouvert jusqu’à '+closing : 'Ski · aucune ouverture confirmée';
   const tone = unavailable ? '' : shut || period!=='day' ? 'closed' : openSki ? 'open' : 'partial';
   const seasonLabel = skiAccess;
   const raqLabel = shut ? 'Domaine fermé' : unavailable || waiting ? 'Raquettes à confirmer' :
@@ -419,7 +435,7 @@ if (data) {
   }
   if($('[data-en-status]')){
     $('[data-en-status]').textContent=unavailable?'Report unavailable':shut?'Area closed':
-      waiting?'Waiting for today’s report':(period==='day' && openSki?'Skiing open until 5 pm':period!=='day'?'Ski trails closed from 5 pm to 9 am':'No skiing confirmed')+
+      waiting?'Waiting for today’s report':(period==='day' && openSki?'Skiing open until '+facts.closing:period!=='day'?'Ski trails closed from '+facts.closing+' to '+facts.opening:'No skiing confirmed')+
       ' · Today’s report: '+openSki+' ski trails and '+openRaq+' snowshoe routes marked open.';
   }
   // message d'information
@@ -436,20 +452,20 @@ if (data) {
     const grid = $('[data-card-grid]', card);
     if (c.season === 'closed' || c.season === 'waiting') grid.replaceChildren();
     else grid.replaceChildren(
-      stat(openSki, '/'+ski.length, 'Ski · bulletin du jour'),
-      stat(openRaq, '/'+raq.length, 'Raquettes · bulletin'),
+      stat(openSki, '/'+ski.length, 'Ski · bilan du jour'),
+      stat(openRaq, '/'+raq.length, 'Raquettes · jour'),
       stat(c.snowFoyer, 'cm', 'Neige au foyer', c.sources?.snowFoyer),
       stat(c.snowRefuge, 'cm', 'Au refuge', c.sources?.snowRefuge),
     );
-    $('[data-card-foot]', card).textContent = detail || (c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.');
+    $('[data-card-foot]', card).textContent = b?.current ? 'Bulletin du '+b.date.split('-').reverse().join('/') : detail || (c.season === 'closed' ? (c.message || 'Les informations seront publiées à l’ouverture.') : c.lastGroomedAt ? `Dernier damage : ${when(c.lastGroomedAt)}.` : c.updatedAt ? `Mis à jour ${when(c.updatedAt)}.` : 'Les informations seront publiées à l’ouverture.');
   }
 
   // page conditions
   const full = $('[data-conditions]');
   if (full) {
     $('[data-cond-stats]').replaceChildren(
-      stat(c.snowFoyer, 'cm', 'Hauteur de neige au foyer (1 450 m)', c.sources?.snowFoyer),
-      stat(c.snowRefuge, 'cm', 'Hauteur de neige au refuge (1 700 m)', c.sources?.snowRefuge),
+      stat(c.snowFoyer, 'cm', 'Foyer · '+facts.baseAltitude.toLocaleString('fr-FR')+' m', c.sources?.snowFoyer),
+      stat(c.snowRefuge, 'cm', 'Refuge · '+facts.hutAltitude.toLocaleString('fr-FR')+' m', c.sources?.snowRefuge),
       stat(c.airTemp, '°C', 'Température de l’air', c.sources?.airTemp),
       stat(c.snowTemp, '°C', 'Température de la neige'),
       stat(c.humidity, '%', 'Humidité de l’air', c.sources?.humidity),
@@ -507,7 +523,7 @@ if (data) {
       const visible = full && b ? list.filter(t => t.status === 'open') : list;
       root.replaceChildren(...visible.map(row));
       if (full) {
-        if (b) root.previousElementSibling.textContent = list === ski ? 'Ski · bulletin du jour' : 'Raquettes · bulletin du jour';
+        if (b) root.previousElementSibling.textContent = list === ski ? 'Ski · bilan du jour' : 'Raquettes · bulletin du jour';
         root.previousElementSibling.append(h('span',{class:'total',text:String(visible.length)}));
         if (!visible.length) root.append(h('li',{class:'muted',text:'Aucune ouverture confirmée pour le moment.'}));
       }
@@ -554,7 +570,7 @@ if (data) {
       return h('li', { class: `event event--${e.kind}` },
         h('div', { class: 'event__date' }, h('b', { text: String(Number(da)) }), h('span', { text: MONTHS[Number(mo) - 1] })),
         h('div', {}, h('h3', { text: e.title }),
-          h('p', { text: [range.charAt(0).toUpperCase() + range.slice(1), e.subtitle,e.kind==='soiree'?'19 h au foyer':/^e-bia/.test(e.id)?'Horaire à confirmer':null].filter(Boolean).join(' · ') }),
+          h('p', { text: [range.charAt(0).toUpperCase() + range.slice(1), e.subtitle,e.kind==='soiree'?showTime(facts.eveningStart)+' au foyer':/^e-bia/.test(e.id)?'Horaire à confirmer':null].filter(Boolean).join(' · ') }),
           e.description ? h('p', { text: e.description }) : null, e.price ? h('p', { text: `Tarif : ${e.price}` }) : null, link ? h('a',{href:link,rel:'noopener',text:link.startsWith('/')?'Détails et informations →':'Détails et informations ↗','aria-label':'Détails et informations '+e.title}) : h('a',{href:'tel:'+s.phone.replace(/[^+0-9]/g,''),text:'Horaire et lieu · appeler le foyer'})),
         h('span', { class: 'event__tag', text: KIND[e.kind] }));
     }));

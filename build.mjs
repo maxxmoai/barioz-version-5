@@ -110,7 +110,7 @@ const pages = [];
 function jsonLd(meta) {
   if (meta.noindex || meta.path !== '/') return '';
   const data = {
-    '@context':'https://schema.org', '@type':'WebSite', name:'Le Barioz – guide indépendant',
+    '@context':'https://schema.org', '@type':'WebSite', name:'Le Barioz',
     url:SITE, inLanguage:'fr-FR', description:meta.desc
   };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
@@ -182,7 +182,7 @@ async function build() {
 
   await fs.writeFile(path.join(dist, 'sw.js'), (await read(path.join(src, 'sw.js'))).replaceAll('__V__', VER));
   await fs.writeFile(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
-    name: 'Le Barioz – guide indépendant', short_name: 'Barioz', lang: 'fr', start_url: '/', scope: '/', display: 'standalone',
+    name: 'Le Barioz', short_name: 'Barioz', lang: 'fr', start_url: '/', scope: '/', display: 'standalone',
     background_color: '#0a2141', theme_color: '#0a2141',
     icons: [
       { src: '/assets/img/icon-192.png', sizes: '192x192', type: 'image/png' },

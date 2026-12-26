@@ -79,7 +79,7 @@ function loginView() {
   h('a', { href: '/', text: '← Retour au site', style: 'text-align:center;padding:12px 0' }));
   form.prepend(h('a',{class:'brand',href:'/'},
     h('img',{src:'/assets/img/logo.png',alt:'Espace Nordique du Barioz',width:406,height:168}),
-    h('small',{text:'Guide indépendant'})));
+    h('span',{class:'sr',text:'Accueil'})));
   app.replaceChildren(form);
   if (matchMedia('(pointer: fine)').matches) form.email.focus();
 }
@@ -272,8 +272,8 @@ function tarifsView() {
   const data = structuredClone(pub.tarifs);
   const wrap = h('div', { class: 'stack' });
   const draw = () => {
-    wrap.replaceChildren(...data.tables.map((t) => h('div', { class: 'card' },
-      h('h2', { text: t.title }),
+    wrap.replaceChildren(...data.tables.map((t) => h('details', { class: 'card price-edit',open:t.id==='forfaits' },
+      h('summary', { text: t.title }),
       h('div', { class: 'grid2' },
         h('label', { class: 'f' }, 'Titre', h('input', { type: 'text', value: t.title, oninput: (e) => { t.title = e.target.value; } })),
         h('label', { class: 'f' }, 'Phrase d’introduction', h('input', { type: 'text', value: t.intro, oninput: (e) => { t.intro = e.target.value; } }))),
@@ -292,7 +292,7 @@ function tarifsView() {
 
 // ---------------- réglages ----------------
 async function settingsView() {
-  const s = await api('GET', '/settings');
+  const {settings:s,groups:catalog} = await api('GET', '/settings?editor=1');
   const fields = [
     ['phone', 'Téléphone du foyer'], ['address', 'Adresse / courrier'], ['hours', 'Horaires du foyer'], ['refugeHours', 'Ouverture du refuge'],
     ['paymentNote', 'Moyens de paiement'], ['reservationUrl', 'Lien de réservation du refuge'], ['webcamUrl', 'Image de la webcam'],
@@ -303,14 +303,86 @@ async function settingsView() {
     ['latRefuge', 'Refuge : latitude (carte + météo)'], ['lngRefuge', 'Refuge : longitude (carte + météo)'],
     ['latCret', 'Crêt du Poulet : latitude (carte)'], ['lngCret', 'Crêt du Poulet : longitude (carte)'],
   ];
-  const f = h('form', { class: 'card stack', onsubmit: guard(async (e) => {
+  const root=h('form',{class:'stack editor',noValidate:true});
+  const search=h('input',{type:'search',placeholder:'Rechercher une piste, une ville, un horaire…','aria-label':'Rechercher un réglage'});
+  const section=h('select',{'aria-label':'Rubrique'});
+  const groups=[...catalog];
+  for(const [title,start,end] of [['Coordonnées et accueil',0,5],['Liens et webcam',5,17],['Repères GPS',17,fields.length]]){
+    groups.push({section:'Coordonnées et liens',title,fields:fields.slice(start,end).map(([key,label])=>({key,label,type:'text',optional:true,base:true}))});
+  }
+  const names=[...new Set(groups.map(g=>g.section))];
+  for(const name of names)section.append(h('option',{text:name}));
+  const panels=[],controls=[];
+  const message=h('span',{role:'status'});
+  const save=h('button',{class:'btn',type:'submit',text:'Enregistrer',disabled:true});
+  function changed(){return controls.filter(item=>item.input.value!==item.saved)}
+  function dirty(){
+    const n=changed().length;
+    save.disabled=!n;
+    message.textContent=n?n+' modification'+(n>1?'s':''):'À jour';
+  }
+  const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  const empty=h('p',{hidden:true,text:'Aucun réglage trouvé.'});
+  function filter(){
+    const term=fold(search.value.trim());
+    for(const {panel,group,keywords} of panels){
+      panel.hidden=term?!keywords.includes(term):section.value!==group.section;
+      panel.open=!panel.hidden && (!!term || group.section==='Informations pratiques'|| group.section==='Coordonnées et liens');
+    }
+    empty.hidden=panels.some(({panel})=>!panel.hidden);
+  }
+  search.oninput=filter;
+  section.onchange=()=>{search.value='';filter()};
+  root.append(h('div',{class:'grid2'},section,search),empty);
+  for(const group of groups){
+    const grid=h('div',{class:'grid2'});
+    const panel=h('details',{class:'card'},h('summary',{text:group.title}),grid);
+    for(const field of group.fields){
+      const {key,label,type,optional,limit,base}=field;
+      const options=type==='level'?['Vert','Bleu','Rouge','Noir']:type==='start'?['Foyer','Refuge']:null;
+      const numeric=['integer','number','coordinate'].includes(type);
+      const input=options?h('select',{},options.map((t,i)=>h('option',{value:type==='level'?String(i):t,text:t}))):
+        h('input',{type:numeric?'number':type,required:!optional,
+          min:numeric?(type==='coordinate'||optional?0:type==='number'?0.01:1):null,
+          max:numeric?limit:null,step:numeric?(type==='number'?'0.01':'1'):null,
+          maxlength:!numeric?limit:null});
+      input.name=key;
+      input.value=(base?s[key]:s.facts[key])??'';
+      controls.push({input,base,panel,saved:input.value});
+      input.addEventListener('input',dirty);
+      grid.append(h('label',{class:'f'},label,input));
+    }
+    panels.push({panel,group,keywords:fold([group.title,group.section,...group.fields.map(f=>f.label)].join(' '))});
+    root.append(panel);
+  }
+  filter();dirty();
+  root.append(h('div',{class:'savebar'},message,h('button',{type:'button',class:'btn btn--ghost',text:'Annuler',onclick:()=>{for(const c of controls)c.input.value=c.saved;dirty()}}),save));
+  root.onsubmit=guard(async e=>{
     e.preventDefault();
-    await api('PUT', '/settings', Object.fromEntries(fields.map(([k]) => [k, f[k].value])));
-    await refresh(); toast('Réglages enregistrés');
-  }) }, h('h2', { text: 'Informations du site' }),
-  h('div', { class: 'grid2' }, ...fields.map(([k, l]) => h('label', { class: 'f' }, l, h('input', { name: k, type: 'text', value: s[k] || '' })))),
-  h('button', { class: 'btn big', type: 'submit', text: 'Enregistrer' }));
-  return f;
+    const edits=changed();
+    if(!edits.length)return;
+    const values={},facts={};
+    for(const {input,base,panel} of edits){
+      if(!input.checkValidity()){
+        search.value='';section.value=panels.find(p=>p.panel===panel).group.section;filter();panel.open=true;
+        input.reportValidity();return;
+      }
+      (base?values:facts)[input.name]=input.value;
+    }
+    if(Object.keys(facts).length)values.facts=facts;
+    save.disabled=true;
+    try{
+      const data=await api('PUT','/settings',values);
+      for(const c of edits){
+        const key=c.input.name;
+        c.saved=String((c.base?data:data.facts)[key]??'');
+        if(c.input.value===(c.base?values:facts)[key])c.input.value=c.saved;
+      }
+      pub.settings=data;
+      toast('Réglages enregistrés');
+    }finally{dirty()}
+  });
+  return root;
 }
 
 // ---------------- équipe & droits ----------------
