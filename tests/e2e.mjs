@@ -159,9 +159,11 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   await page.waitForURL(/conditions#webcam$/);
   assert.equal(await page.getAttribute('[data-menu-btn]', 'aria-expanded'), 'false');
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForSelector('[data-more-btn]',{state:'visible'});
   await page.focus('[data-more-btn]');
   await page.keyboard.press('Enter');
-  assert.ok(await page.locator('#nav-more').isVisible());
+  await page.waitForSelector('#nav-more.open',{state:'visible',timeout:3000});
+  assert.equal(await page.getAttribute('[data-more-btn]', 'aria-expanded'), 'true');
   await page.keyboard.press('Escape');
   assert.equal(await page.getAttribute('[data-more-btn]', 'aria-expanded'), 'false');
   ok('webcam depuis le menu mobile et navigation au clavier sur ordinateur');

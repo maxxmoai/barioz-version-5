@@ -69,7 +69,15 @@ document.addEventListener('keydown', (e) => {
   if (morePanel?.classList.contains('open')) { closeMore(); moreBtn.focus(); }
   else if (nav?.classList.contains('open')) { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
 });
-matchMedia('(max-width:1040px)').addEventListener('change',closeMenu);
+// Un changement de largeur peut être livré après le premier appui au clavier.
+// Replier seulement la navigation de la disposition que l’on vient de quitter.
+matchMedia('(max-width:1040px)').addEventListener('change',({matches})=>{
+  if(matches)closeMore();
+  else{
+    nav?.classList.remove('open');
+    btn?.setAttribute('aria-expanded','false');
+  }
+});
 const header = $('[data-header]');
 if (header) {
   const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
