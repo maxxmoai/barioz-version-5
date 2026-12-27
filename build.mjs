@@ -3,6 +3,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {seedTrails,seedTarifs,seedEvents} from './lib/seed.js';
+import {defaults} from './lib/visitor.js';
 import crypto from 'node:crypto';
 
 
@@ -118,15 +120,51 @@ function jsonLd(meta) {
 let VER = 'dev';
 const withVersions = (html) => html.replace(/(href|src)="(\/assets\/(?:css|js)\/[\w.-]+)"/g, (_, a, u) => `${a}="${u}?v=${VER}"`);
 
+// Repères permanents lisibles même si le bulletin ou le JavaScript sont indisponibles.
+function staticGuide(html){
+  return html.replace(/(<ul class="trail-list" data-trails-(ski|raq)>)(<\/ul>)/g,(_,start,kind,end)=>{
+    const rows=seedTrails().filter(t=>(t.kind==='ski')===(kind==='ski')).map(t=>{
+      const from=defaults[t.id+'_start'];
+      return '<li>'+t.name+' · '+String(defaults[t.id+'_km']).replace('.',',')+' km · '+from+(from==='Refuge'?' (montée à ajouter)':'')+'</li>';
+    });
+    return start+rows.join('')+end;
+  });
+}
+function englishGuide(out){
+  const words={
+    'Aller au contenu':'Skip to content','Accueil':'Home','Navigation principale':'Main navigation',
+    'Bulletin neige':'Snow report (FR)','Plan des pistes':'Trail map (FR)','Tarifs &amp; location':'Prices (FR)',
+    '>Refuge<':'>Hut (FR)<','>Accès<':'>Directions (FR)<','Découvrir':'Explore','Agenda':'Events (FR)',
+    'Soirées au refuge':'Concerts (FR)','Sorties scolaires':'Schools (FR)','L’association':'About (FR)',
+    'Contact du foyer':'Check contact','Actions rapides':'Quick actions','>Bulletin<':'>Snow (FR)<',
+    'Bulletin →':'Report (FR) →','Vérifiez les conditions du jour':'Check today’s conditions',
+    'Guide indépendant':'Independent guide','Source officielle':'Official report (FR)','Signaler une erreur':'Report an error',
+    'Réessayer':'Retry','Voir le bulletin officiel':'Official report (FR)',
+    'Le bulletin en direct nécessite JavaScript. Le 1er janvier 2027, foyer et refuge fermés et pistes de ski non sécurisées.':'Live conditions require JavaScript. On 1 January 2027 the centre and hut are closed and ski trails are not secured.'
+  };
+  const [before,rest]=out.replace('lang="fr"','lang="en"').replace('fr_FR','en_GB').split('<footer ');
+  const [footer,dock]=rest.split('</footer>');
+  const translate=s=>Object.entries(words).reduce((a,[k,v])=>a.replaceAll(k,v),s);
+  return translate(before)+'<footer lang="fr" '+footer+'</footer>'+translate(dock);
+}
+
 async function build() {
   {
     const h = crypto.createHash('sha1');
-    for (const f of ['assets/js/guide.js', 'assets/css/site.css', 'assets/css/admin.css', 'assets/js/site.js', 'assets/js/admin.js', 'sw.js']) h.update(await read(path.join(src, f)).catch(() => ''));
+    h.update(await read(fileURLToPath(import.meta.url)));
+    for(const dir of ['pages','partials']){
+      for(const file of (await fs.readdir(path.join(src,dir))).sort())h.update(await read(path.join(src,dir,file)));
+    }
+    for (const f of ['../lib/seed.js','../lib/visitor.js','assets/js/access.js','assets/js/prices.js','assets/js/guide.js', 'assets/css/site.css', 'assets/css/admin.css', 'assets/js/site.js', 'assets/js/admin.js', 'sw.js']) h.update(await read(path.join(src, f)).catch(() => ''));
     VER = h.digest('hex').slice(0, 8);
   }
   await fs.rm(dist, { recursive: true, force: true });
   await fs.mkdir(dist, { recursive: true });
   await copyDir(path.join(src, 'assets'), path.join(dist, 'assets'));
+  for(const name of ['guide','site','admin']){
+    const file=path.join(dist,'assets/js',name+'.js');
+    await fs.writeFile(file,(await read(file)).replace(/(\.\/(?:access|prices)\.js)'/g,"$1?v="+VER+"'"));
+  }
   const partials = {};
   for (const f of await fs.readdir(path.join(src, 'partials'))) {
     partials[f.replace('.html', '')] = await read(path.join(src, 'partials', f));
@@ -147,7 +185,7 @@ async function build() {
       .replace('{{robots}}', meta.noindex ? 'noindex, nofollow' : 'index, follow')
       .replace('{{header}}', meta.bare ? '' : partials.header)
       .replace('{{footer}}', meta.bare ? '' : partials.footer)
-      .replace('{{body-class}}', meta.bodyClass || 'page-' + meta.nav)
+      .replace('{{body-class}}', meta.bodyClass || 'page-' + meta.nav+' loading-data')
       .replace('{{jsonld}}', jsonLd(meta))
       .replace('{{content}}', html)
       .replace('href="/conditions#webcam"', meta.path === '/' || meta.path === '/conditions' ? 'href="#webcam"' : 'href="/conditions#webcam"')
@@ -155,7 +193,22 @@ async function build() {
       .replace('{{scripts}}', meta.scripts || '<script type="module" src="/assets/js/site.js"></script>');
 
     let out = withVersions(page).replace(new RegExp(`data-nav="${meta.nav}"`, 'g'), `data-nav="${meta.nav}" aria-current="page"`);
-    if(meta.nav==='en') out=out.replace('lang="fr"','lang="en"').replace('fr_FR','en_GB').replace('<header ','<header lang="fr" ').replace('<footer ','<footer lang="fr" ');
+    if(meta.nav==='en')out=englishGuide(out);
+    if(meta.nav==='pistes')out=staticGuide(out);
+    if(['foyer','refuge','soirees','evenements'].includes(meta.nav)){
+      // Le catalogue de référence est daté et distinct de la grille modifiable.
+      const key=meta.nav;
+      const isAgenda=['soirees','evenements'].includes(key);
+      const tables=seedTarifs().tables.filter(t=>key==='foyer'?['forfaits','raquettes','location'].includes(t.id):t.id===key);
+      const content=isAgenda?'<ul>'+seedEvents().filter(e=>e.published&&(key!=='soirees'||e.kind==='soiree')).sort((a,b)=>a.date.localeCompare(b.date))
+        .map(e=>'<li>'+e.date.split('-').reverse().join('/')+' · '+e.title+'</li>').join('')+'</ul>':
+        tables.map(table=>{
+          const columns=table.columns.map((_,i)=>i).filter(i=>table.id!=='forfaits'||i!==1);
+          return '<h3>'+table.title+'</h3><div class="table-wrap"><table class="tarif">'+[table.columns,...table.rows]
+            .map((r,n)=>'<tr>'+columns.map(i=>n&&i?'<td>'+ (r[i]?r[i]+' €':'—')+'</td>':'<th>'+r[i]+'</th>').join('')+'</tr>').join('')+'</table></div><p>'+table.note+'</p>';
+        }).join('');
+      out=out.replace('</main>','<noscript><section class="wrap"><h2>Référence du 27 décembre 2026</h2><p>Archive indicative. Vérifiez les dates et les prix auprès du domaine avant votre visite.</p>'+content+'</section></noscript></main>');
+    }
     const tokens = [...out.matchAll(/\{\{media:([\w-]+)(?:\|([^}]*))?\}\}/g)];
     for (const t of tokens) out = out.replace(t[0], await media(t[1], t[2] || ''));
     for (const t of [...out.matchAll(/\{\{optimg:([\w-]+)(?:\|([^}]*))?\}\}/g)]) out = out.replace(t[0], await optimg(t[1], t[2] || ''));
@@ -180,7 +233,7 @@ async function build() {
     .replace('{{content}}', '<main id="main" class="wrap section"><h1>Page introuvable</h1><p>Cette page n’existe pas ou a été déplacée.</p><p><a class="btn" href="/">Retour à l’accueil</a></p></main>');
   await fs.writeFile(path.join(dist, '404.html'), withVersions(notFound));
 
-  await fs.writeFile(path.join(dist, 'sw.js'), (await read(path.join(src, 'sw.js'))).replaceAll('__V__', VER));
+  await fs.writeFile(path.join(dist, 'sw.js'), (await read(path.join(src, 'sw.js'))).replaceAll('__V__', VER).replace('__PAGES__',JSON.stringify(pages)));
   await fs.writeFile(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
     name: 'Le Barioz', short_name: 'Barioz', lang: 'fr', start_url: '/', scope: '/', display: 'standalone',
     background_color: '#0a2141', theme_color: '#0a2141',
@@ -192,7 +245,7 @@ async function build() {
   }));
   const urls = pages.sort().map((p) => `<url><loc>${SITE}${p === '/' ? '' : p}</loc></url>`).join('');
   await fs.writeFile(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
-  await fs.writeFile(path.join(dist, 'robots.txt'), `User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
+  await fs.writeFile(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
   console.log(`build OK : ${pages.length} pages -> dist/`);
 }
 

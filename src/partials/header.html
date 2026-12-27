@@ -23,17 +23,22 @@
           <a data-nav="association" href="/association">L’association</a>
         </div>
       </div>
-      <a class="nav__phone" href="tel:+33476710647" data-bind-tel>Appeler le foyer</a>
+      <a class="nav__phone" href="https://espacenordiquedubarioz.fr/" data-bind-tel>Contact du foyer</a>
     </nav>
     <a class="camera-link" href="/conditions#webcam">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4z"/></svg>Webcam
     </a>
   </div>
 </header>
-<div class="statusbar" data-status-bar>
+<div class="statusbar" role="region" aria-label="Conditions" data-status-bar>
   <div class="wrap statusbar__in">
     <span class="dot" data-status-dot></span>
-    <span data-status-text role="status">Chargement des conditions…</span>
+    <span data-status-text role="status">Vérifiez les conditions du jour</span>
     <a href="/conditions" class="statusbar__link">Bulletin →</a>
   </div>
 </div>
+<div class="guide-info" role="region" aria-label="Guide"><div class="wrap">
+ <div class="guide-byline"><a class="guide-name" href="/guide">Guide indépendant</a> · <a href="https://espacenordiquedubarioz.fr/enneigement">Source officielle</a> · <a href="https://github.com/maxxmoai/barioz-version-5/issues/new">Signaler une erreur</a></div>
+ <a data-holiday hidden href="https://espacenordiquedubarioz.fr/"></a>
+ <div data-warning hidden role="status"><span data-snapshot></span> <button class="chip-btn" data-retry type="button">Réessayer</button></div>
+</div></div>

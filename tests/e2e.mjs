@@ -18,6 +18,12 @@ delete process.env.VERCEL;
 const shots = process.env.SHOTS || path.join(os.tmpdir(), 'barioz-shots');
 mkdirSync(shots, { recursive: true });
 
+// La saison de test reste fixe, même après le dernier concert de 2027.
+const RealDate=Date, baseline=RealDate.now(), winter=RealDate.parse('2026-12-27T10:00:00Z');
+globalThis.Date=class extends RealDate{
+  constructor(...a){super(...(a.length?a:[winter+RealDate.now()-baseline]))}
+  static now(){return winter+RealDate.now()-baseline}
+};
 const db = await import('../lib/store.js');
 const { seedDemoUsers } = await import('../lib/api.js');
 const { createServer } = await import('../server.mjs');
@@ -31,7 +37,7 @@ await seedDemoUsers();
   await db.set('conditions', { ...c, season: 'open', updatedAt: now.toISOString(), lastGroomedAt: m.toISOString(), airTemp: -4, snowTemp: -6, humidity: 70, snowStates: ['douce_damee'], snowFoyer: 75, snowRefuge: 130, avalancheRisk: 2, message: 'Soirée musique ce vendredi : départ du foyer à 19h précises.', messageLevel: 'info' });
   const trails = await db.get('trails');
   const closed = new Set(['s4', 's10', 's11', 'r4']);
-  for (const t of trails) { t.status = closed.has(t.id) ? 'closed' : 'open'; t.groomedAt = t.kind === 'ski' && t.status === 'open' ? m.toISOString() : null; }
+  for (const t of trails) { t.confirmedDay="2026-12-27"; t.status = closed.has(t.id) ? 'closed' : 'open'; t.groomedAt = t.kind === 'ski' && t.status === 'open' ? m.toISOString() : null; }
   await db.set('trails', trails);
 }
 
@@ -124,7 +130,8 @@ ok(`${PAGES.length} pages × 2 formats : aucune erreur JS/HTTP, aucun débordeme
   await page.click('[data-trail-filter] button[value=open]');
   assert.equal(await page.locator('.trail:visible').count(),14);
   await page.click('[data-trail-filter] button[value=raq]');
-  assert.equal(await page.locator('.trail:visible').count(),5);
+  assert.equal(await page.locator('.trail:visible').count(),4);
+  await page.selectOption('select[name=state]','0');
   await page.selectOption('select[name=level]','1');
   await page.selectOption('select[name=km]','1');
   assert.equal(await page.locator('.trail:visible').count(),2);

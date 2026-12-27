@@ -1,3 +1,5 @@
+import {access,exceptionFor,outsideSkiHours,parisDay} from './access.js';
+import {cents} from './prices.js';
 // Espace équipe : application d'une seule page, sans dépendance.
 // Les droits affichés viennent de /api/me ; le serveur revérifie TOUT (l'interface n'est qu'un confort).
 const $ = (s, r = document) => r.querySelector(s);
@@ -86,6 +88,7 @@ function loginView() {
 
 // ---------------- onglet Aujourd'hui ----------------
 function todayView() {
+  for(const t of pub.trails)if(t.status==='open'&&t.confirmedDay!==parisDay())t.status='unknown';
   const c = pub.conditions;
   const wrap = h('div', { class: 'stack' });
   const stateOf = (k) => (can(k) ? {} : { disabled: true });
@@ -148,6 +151,7 @@ function todayView() {
     }
     if (can('conditions.avalanche')) body.avalancheRisk = f.avalancheRisk.value;
     if (can('conditions.message')) { body.message = f.message.value; body.messageLevel = f.messageLevel.value; }
+    body.revision=c.revision??0;
     await enqueue(() => api('PUT', '/conditions', body));
     pub = await loadPub();
     await render();
@@ -186,8 +190,8 @@ function todayView() {
     const paint = () => {
       const open = t.status === 'open';
       sw.className = `switch ${open ? 'on' : 'off'}${busy ? ' pending' : ''}`;
-      sw.textContent = open ? 'Ouverte' : 'Fermée';
-      sw.setAttribute('aria-label', `${t.name} : ${open ? 'ouverte' : 'fermée'}, cliquer pour changer`);
+      sw.textContent = open ? 'Ouverte' : t.status==='unknown'?'À confirmer':'Fermée';
+      sw.setAttribute('aria-label', `${t.name} : ${sw.textContent}, cliquer pour changer`);
       sub.textContent = t.kind === 'ski' && t.groomedAt ? `damée ${dt(t.groomedAt)}` : '';
       if (gr) gr.disabled = !open || busy;
     };
@@ -195,7 +199,8 @@ function todayView() {
       if (busy) return; // un seul changement à la fois par piste : pas d'aller-retour involontaire
       const prev = t.status; const next = prev === 'open' ? 'closed' : 'open';
       t.status = next; busy = true; paint(); syncTop();
-      enqueue(() => api('PATCH', `/trails/${t.id}`, { status: next }))
+      enqueue(() => api('PATCH', `/trails/${t.id}`, { status: next, revision:t.revision??0 }))
+        .then(saved=>Object.assign(t,saved))
         .catch(guard(async (e) => { t.status = prev; throw e; }))
         .finally(() => { busy = false; paint(); syncTop(); });
     };
@@ -215,7 +220,7 @@ function todayView() {
       can('trails.status') ? (() => {
         const sum = h('summary', { text: t.note ? `Remarque : ${t.note}` : 'Ajouter une remarque' });
         const inp = h('input', { class: 'note', type: 'text', maxlength: 160, 'aria-label': `Remarque pour ${t.name}`, placeholder: 'Ex. passage délicat, verglas…', value: t.note || '',
-          onchange: guard(async (e) => { await enqueue(() => api('PATCH', `/trails/${t.id}`, { note: e.target.value })); t.note = e.target.value; sum.textContent = t.note ? `Remarque : ${t.note}` : 'Ajouter une remarque'; toast('Remarque enregistrée'); }) });
+          onchange: guard(async (e) => { const saved=await enqueue(() => api('PATCH', `/trails/${t.id}`, { note: e.target.value,revision:t.revision??0 })); t.revision=saved.revision; t.note = e.target.value; sum.textContent = t.note ? `Remarque : ${t.note}` : 'Ajouter une remarque'; toast('Remarque enregistrée'); }) });
         return h('details', { class: 'note-d', }, sum, inp);
       })() : null);
   };
@@ -234,6 +239,7 @@ async function eventsView() {
     e.preventDefault();
     const body = { title: form.title.value, date: form.date.value, dateEnd: form.dateEnd.value || undefined, kind: form.kind.value,
       subtitle: form.subtitle.value, description: form.description.value, price: form.price.value, link: form.link.value, published: form.published.checked };
+    if(form.dataset.id)body.revision=events.find(item=>item.id===form.dataset.id)?.revision??0;
     if (form.dataset.id) await api('PUT', `/events/${form.dataset.id}`, body); else await api('POST', '/events', body);
     await refresh(); toast('Événement enregistré');
   }) },
@@ -270,9 +276,17 @@ async function eventsView() {
 // ---------------- tarifs ----------------
 function tarifsView() {
   const data = structuredClone(pub.tarifs);
+  const preview=h('p',{class:'hint',role:'status'});
+  function calculate(){
+    const a=cents(data.tables,'forfaits','adult','day');
+    const b=cents(data.tables,'location','classic','day');
+    preview.textContent='Simulation avant enregistrement · Adulte, accès et classique journée · '+(a==null||b==null?'Tarif incomplet':((a+b)/100).toFixed(2).replace('.',',')+' € hors support');
+  }
   const wrap = h('div', { class: 'stack' });
   const draw = () => {
-    wrap.replaceChildren(...data.tables.map((t) => h('details', { class: 'card price-edit',open:t.id==='forfaits' },
+    calculate();
+    wrap.oninput=calculate;
+    wrap.replaceChildren(preview,...data.tables.map((t) => h('details', { class: 'card price-edit',open:t.id==='forfaits' },
       h('summary', { text: t.title }),
       h('div', { class: 'grid2' },
         h('label', { class: 'f' }, 'Titre', h('input', { type: 'text', value: t.title, oninput: (e) => { t.title = e.target.value; } })),
@@ -280,8 +294,8 @@ function tarifsView() {
       h('div', { class: 'table-scroll' }, h('table', { class: 'adm-t' },
         h('thead', {}, h('tr', {}, ...t.columns.map((col, i) => h('th', {}, h('input', { type: 'text', value: col, 'aria-label': `En-tête colonne ${i + 1}`, oninput: (e) => { t.columns[i] = e.target.value; } })) ), h('th'))),
         h('tbody', {}, ...t.rows.map((r, ri) => h('tr', {}, ...t.columns.map((_, ci) => h('td', {}, h('input', { type: 'text', value: r[ci] ?? '', 'aria-label': `Ligne ${ri + 1}, colonne ${ci + 1}`, oninput: (e) => { r[ci] = e.target.value; } }))),
-          h('td', {}, h('button', { class: 'btn danger sm', type: 'button', text: '✕', 'aria-label': 'Supprimer la ligne', onclick: () => { t.rows.splice(ri, 1); draw(); } }))))))),
-      h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn btn--ghost sm', type: 'button', text: '+ Ajouter une ligne', onclick: () => { t.rows.push(t.columns.map(() => '')); draw(); } })),
+          h('td', {}, h('button', { class: 'btn danger sm', type: 'button', text: '✕', 'aria-label': 'Supprimer la ligne', onclick: () => { t.rows.splice(ri, 1); t.rowIds?.splice(ri,1); draw(); } }))))))),
+      h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn btn--ghost sm', type: 'button', text: '+ Ajouter une ligne', onclick: () => { t.rows.push(t.columns.map(() => '')); t.rowIds?.push(null); draw(); } })),
       h('label', { class: 'f', style: 'margin-top:12px' }, 'Note sous le tableau', h('textarea', { oninput: (e) => { t.note = e.target.value; } }, t.note || '')),
       h('p', { class: 'hint', text: 'Saisissez les montants sans le symbole €, il est ajouté automatiquement (ex. 62 / 80).' }))),
     h('button', { class: 'btn big', type: 'button', text: 'Enregistrer les tarifs', onclick: guard(async () => { await api('PUT', '/tarifs', data); await refresh(); toast('Tarifs enregistrés'); }) }));
@@ -296,7 +310,7 @@ async function settingsView() {
   const fields = [
     ['phone', 'Téléphone du foyer'], ['address', 'Adresse / courrier'], ['hours', 'Horaires du foyer'], ['refugeHours', 'Ouverture du refuge'],
     ['paymentNote', 'Moyens de paiement'], ['reservationUrl', 'Lien de réservation du refuge'], ['webcamUrl', 'Image de la webcam'],
-    ['forfaitsUrl', 'Lien prévente forfaits'], ['nationalPassUrl', 'Lien pass national'], ['meteoUrl', 'Lien météo'], ['meteoLocalUrl', 'Lien météo locale'],
+    ['forfaitsUrl', 'Fiche produit Barioz vérifiée (facultatif)'], ['nationalPassUrl', 'Lien pass national'], ['meteoUrl', 'Lien météo'], ['meteoLocalUrl', 'Lien météo locale'],
     ['sevenLauxUrl', 'Lien CO 7 Laux'], ['planPistesPdf', 'PDF plan des pistes'], ['planRaquettePdf', 'PDF parcours raquette'], ['youtubeId', 'Identifiant vidéo YouTube (soirées)'],
     ['webcamPageUrl', 'Page source de la webcam'], ['planPistesImage', 'Image du plan des pistes (aperçu sur /pistes)'],
     ['lat', 'Foyer : latitude (carte + météo)'], ['lng', 'Foyer : longitude (carte + météo)'],
@@ -372,7 +386,9 @@ async function settingsView() {
     if(Object.keys(facts).length)values.facts=facts;
     save.disabled=true;
     try{
+      values.revision=s.revision??0;
       const data=await api('PUT','/settings',values);
+      s.revision=data.revision;
       for(const c of edits){
         const key=c.input.name;
         c.saved=String((c.base?data:data.facts)[key]??'');
@@ -410,7 +426,10 @@ async function teamView() {
           ...Object.entries(roles).map(([k, r]) => h('option', { value: k, text: r.label, selected: u.role === k })))),
         h('td', { class: 'c' }, h('input', { type: 'checkbox', checked: u.active, 'aria-label': `${u.name} actif`, onchange: guard(async (e) => { await api('PUT', `/users/${u.id}`, { active: e.target.checked }); toast(e.target.checked ? 'Compte activé' : 'Compte désactivé'); await render(); }) })),
         h('td', { class: 'mini', text: dt(u.lastLogin) }),
-        h('td', {}, h('button', { class: 'btn btn--ghost sm', type: 'button', text: 'Nouveau mot de passe', onclick: guard(async () => {
+        h('td', {}, h('button',{class:'btn btn--ghost sm',type:'button',text:'Fermer les sessions',onclick:guard(async()=>{
+          if(!confirm('Déconnecter tous les appareils de '+u.name+' ?'))return;
+          await api('PUT','/users/'+u.id,{revokeSessions:true});toast('Sessions fermées');
+        })}),h('button', { class: 'btn btn--ghost sm', type: 'button', text: 'Nouveau mot de passe', onclick: guard(async () => {
           const pw = prompt(`Nouveau mot de passe pour ${u.name} (10 caractères minimum) :`);
           if (pw) { await api('PUT', `/users/${u.id}`, { password: pw }); toast('Mot de passe modifié'); }
         }) }))))))),
@@ -478,7 +497,8 @@ async function auditView() {
 // La fiche ne modifie jamais les ouvertures. On relit le bulletin public, même pour l’admin.
 async function coachView() {
   const [{plan}, live] = await Promise.all([api('GET','/coach'),api('GET','/public')]);
-  const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:TZ}).format(new Date());
+  let offset=Date.parse(live.serverTime)-Date.now()||0;
+  const today=()=>parisDay(Date.now()+offset);
   const activities = {classique:'Ski classique',skating:'Skating',raquettes:'Raquettes'};
   const field = (name,type,value,attrs={})=>h('input',{name,type,value,required:true,...attrs});
   const label = (text,input)=>h('label',{class:'f'},text,input);
@@ -496,6 +516,7 @@ async function coachView() {
     try {
       const current = await api('GET','/public');
       Object.assign(live,current);
+      offset=Date.parse(current.serverTime)-Date.now()||0;
       preview();
       toast('Bulletin consulté');
     } finally {check.disabled=false;}
@@ -515,14 +536,18 @@ async function coachView() {
     trail.replaceChildren(h('option',{value:'',text:'À choisir sur place'}),...live.trails.filter(t=>t.kind===kind).map(t=>h('option',{value:t.id,text:t.num+' · '+t.name,selected:t.id===id})));
   };
   function preview() {
-    const t=live.trails.find(t=>t.id===trail.value);
-    const b=live.bulletin;
-    const valid = day.value===today() && (!b || (b.current && b.date===today() && Date.now()<b.nextCheck));
-    const nOpen = live.trails.filter(row=>row.kind===(activity.value==='raquettes'?'raquette':'ski') && row.status==='open').length;
-    const open=valid && t?.status==='open' && live.conditions.season!=='closed';
+    const state=access(live,Date.now()+offset,!navigator.onLine);
+    const t=state.trails.find(t=>t.id===trail.value);
+    const b=live.bulletin, facts=live.settings.facts;
+    const valid=day.value===today()&&state.current&&!state.closed&&parisDay(Date.parse(live.serverTime))===today();
+    const nOpen=state.trails.filter(row=>row.kind===(activity.value==='raquettes'?'raquette':'ski')&&row.accessible).length;
+    const open=valid&&t?.accessible;
     const end=start.valueAsNumber/60000+duration.valueAsNumber;
-    const limit=activity.value!=='raquettes' && (start.value<'09:00'||end>1020);
-    note.textContent = limit ? 'Ski hors horaires. Prévoyez la séance entre 9 h et 17 h.' :
+    const ski=activity.value!=='raquettes';
+    const limit=ski&&(outsideSkiHours(day.value,start.value,duration.valueAsNumber,facts)||day.value===today()&&state.period==='after');
+    note.textContent = ski&&exceptionFor(day.value)?'Ski fermé · pistes non sécurisées. Foyer et refuge fermés.':
+      state.closed&&day.value===today()?'Domaine fermé.':
+      limit ? 'Ski hors horaires. Prévoyez la séance entre '+facts.opening+' et '+facts.closing+'.' :
       !valid ? (day.value!==today() ? 'Vérifiez les ouvertures le jour de la sortie.' : 'Bulletin à actualiser. Vérifiez les conditions avant de partir.') : !t ? (nOpen===1?'Une ouverture confirmée aujourd’hui.':nOpen+' ouvertures confirmées aujourd’hui.') :
       open ? 'Ouverture confirmée au dernier bulletin'+(b?' · '+dt(b.checked):'') : 'Ouverture non confirmée. Choisissez un autre parcours ou consultez le foyer.';
     note.classList.toggle('alert',limit || !!t && valid && !open);
@@ -532,7 +557,7 @@ async function coachView() {
       size.value+' participant'+(size.value==='1'?'':'s'),goal.value.trim(),
       t && !limit && open ? 'Parcours prévu · '+t.name : 'Parcours à confirmer sur place',
       location.origin+'/conditions'].filter(Boolean).join('\n');
-    copy.disabled=limit || end>=1440;
+    copy.disabled=limit || end>=1440 || day.value===today()&&(state.closed||!!t&&!open);
   }
   options(plan?.trail); preview();
   activity.addEventListener('change',()=>{options('');preview()});
@@ -559,7 +584,8 @@ async function coachView() {
     if(!confirm('Effacer votre fiche de sortie ?'))return;
     await api('DELETE','/coach');await render();
   }));
-  const timer=setInterval(()=>{if(!form.isConnected)clearInterval(timer);else preview()},30000);
+  const next=()=>{if(!form.isConnected)return;preview();setTimeout(next,60010-(Date.now()+offset)%60000)};
+  setTimeout(next,60010-(Date.now()+offset)%60000);
   return form;
 }
 
@@ -597,7 +623,7 @@ async function render() {
   const top = h('div', { class: 'adm-top' },
     h('a', { class: 'brand', href: '/' }, h('img',{src:'/assets/img/logo.png',alt:'Espace Nordique du Barioz',width:406,height:168}),h('small', { text: 'Espace équipe' })),
     h('div', { class: 'adm-top__who' }, h('b', { text: me.user?.name }), `${me.user?.roleLabel} · `, h('a', { href: '#', text: 'Se déconnecter', onclick: guard(async (e) => { e.preventDefault(); await api('POST', '/logout'); me = null; await boot(); }) })));
-  const demo = readOnly() ? h('p', { class: 'notice demo', role: 'status', text: 'Mode démonstration : vous voyez l’espace équipe comme un administrateur, mais rien ne peut être modifié.' }) : null;
+  const demo = readOnly() ? h('p', { class: 'notice demo', role: 'status', text: 'Démonstration en lecture seule · comptes fictifs, journal, brouillons et accès automatiques masqués.' }) : null;
   const nav = !tabs.length ? h('p', { class: 'notice', text: 'Votre rôle n’a encore aucune autorisation. Demandez à un administrateur.' }) : tabs.length > 1 ? bar : null;
   const info = pub.mode === 'official-source' && tab==='today' ? h('p', {class:'notice', text:'Saisies internes. Le site public reprend le bulletin officiel toutes les 30 min.'}) : null;
   app.replaceChildren(...[top, demo, info, nav, content].filter(Boolean));

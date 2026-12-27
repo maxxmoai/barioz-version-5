@@ -5,14 +5,14 @@
     <div class="wrap page-head__in">
       <p class="kicker">Accueil au foyer</p>
       <h1>Tarifs et location</h1>
-      <p class="lead">En saison · <span data-bind="hours">tous les jours de 9 h à 17 h</span><br>Foyer <span data-temporary hidden>(numéro provisoire)</span> · <a href="tel:+33476710647" data-bind-tel><span data-bind="phone">04 76 71 06 47</span></a>.</p>
+      <p class="lead">En saison · <span data-bind="hours">tous les jours de 9 h à 17 h</span><br><span data-temporary hidden>Provisoire · </span><a href="https://espacenordiquedubarioz.fr/" data-bind-tel><span data-bind="phone">Vérifier le numéro</span></a>.</p>
     </div>
   </section>
   <section class="section section--page">
     <div class="wrap">
-      <p class="notice" data-message hidden></p>
-      <p class="tarif-info"><a href="https://espacenordiquedubarioz.fr/accueil%20au%20foyer">Tarifs <span data-fact="seasonName">2026–2027</span> ↗</a> · Vérifiés le <span data-fact="priceDay">26/12/2026</span>. <span data-fact="support">Carte magnétique obligatoire, hors estimation.</span></p>
-      <div id="budget" data-budget></div>
+      <p class="tarif-info"><a href="https://espacenordiquedubarioz.fr/accueil%20au%20foyer">Tarifs <span data-fact="seasonName">2026–2027</span> ↗</a> · Source consultée le <span data-fact="priceDay">26/12/2026</span>. <span data-fact="support">Carte magnétique obligatoire, hors estimation.</span></p>
+      <p data-price-age hidden class="notice"></p><div id="budget" data-budget></div>
+      <p><a href="#achat">Achat et âges du pass national</a> · Le forfait local junior va de 6 à 16 ans inclus.</p>
       <nav class="jump" aria-label="Tarifs détaillés"><a href="#forfaits">Forfaits de ski</a><a href="#raquettes">Raquettes</a><a href="#location">Location</a><a href="#services">Services au foyer</a></nav>
       <div data-tarifs="forfaits,raquettes,location"></div>
       <div id="services" class="split top mb-l">
@@ -26,9 +26,13 @@
           </ul>
           <a href="/acces">Venir au foyer →</a>
         </div>
-        <div class="callout mt-0"><p><strong>Où acheter ?</strong> Les forfaits annuels nationaux et Isère-Drôme se prennent uniquement en ligne sur <a data-bind-href="nationalPassUrl" href="https://www.nordic-isere.fr/pass-national/" rel="noopener">nordic-isere.fr</a>. Pour les cartes du Barioz, consultez <a data-bind-href="forfaitsUrl" href="https://skipass.les7laux.com/fr/cart" rel="noopener">skipass.les7laux.com</a>. Support magnétique obligatoire.</p></div>
+        <div class="callout mt-0" id="achat"><h2>Où acheter ?</h2>
+          <p>Pour la journée, passez au foyer avant de chausser les skis. Pour la carte Barioz, demandez au foyer les modalités et le prix du support. <a data-product hidden>Consulter la fiche de vente</a></p>
+          <p>Le forfait local junior couvre les 6 à 16 ans inclus. Pour un enfant de 5 ans, vérifiez l’offre au foyer.</p>
+          <p>Pour les abonnements, consultez <a data-bind-href="nationalPassUrl" href="https://www.nordic-isere.fr/pass-national/">Nordic Isère</a>. La prévente nationale distingue les 5–15 ans et les 16 ans et plus. Vérifiez le prix de saison chez le vendeur.</p>
+        </div>
       </div>
-      <p class="notice alert" data-fallback hidden>Les tarifs ne peuvent pas être affichés pour le moment. Appelez le foyer au 04 76 71 06 47.</p>
+      <p class="notice alert" data-fallback hidden>Les tarifs ne peuvent pas être affichés pour le moment. Consultez la grille du domaine.</p>
     </div>
   </section>
 </main>

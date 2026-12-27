@@ -39,8 +39,8 @@ global.fetch=async()=>{calls++;return new Response(html.replace('21 décembre 20
 await set('trails',[{id:'internal'}]);
 await Promise.all([bulletin(),bulletin()]);
 assert.equal(count(await bulletin()),2);
-assert.equal(calls,1);
-const key='bulletin:v1';
+assert.equal(calls,2);
+const key='bulletin:v2';
 assert.equal((await bulletin()).bulletin.changed,null);
 const advance=async()=>set(key,{...await get(key),slot:-1});
 await advance();
@@ -55,8 +55,14 @@ await advance();
 global.fetch=async()=>new Response('',{status:503});
 assert.equal((await bulletin()).bulletin.changed,modified.changed);
 assert.deepEqual(await get('trails'),[{id:'internal'}]);
-await set('bulletin:v1',{slot:-1,report});
+await set('bulletin:v2',{slot:-1,report});
 global.fetch=async()=>new Response('',{status:503});
 assert.equal((await bulletin()).bulletin.error,true);
 assert.equal(count(await bulletin()),0);
 console.log('Bulletin OK · import, erreurs, minuit à Paris, cache et séparation équipe');
+
+const withNote=note=>extract('<p>Dernier damage : ce matin</p><p>'+note+'</p>'+html);
+assert.deepEqual(withNote('Domaine fermé demain').open,['s1','r3']);
+assert.deepEqual(withNote('Toutes les pistes de ski sont fermées').open,['r3']);
+assert.deepEqual(withNote('Piste de ski fermée à partir de midi').open,['r3']);
+assert.match(withNote('Première note</p><p>Deuxième note').message,/Deuxième/);

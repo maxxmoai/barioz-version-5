@@ -1,3 +1,4 @@
+import {cents} from './prices.js';
 // Les outils de préparation utilisent les mêmes données que les tableaux affichés.
 function element(tag, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -7,15 +8,6 @@ function element(tag, text, attrs = {}) {
 }
 
 const money = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
-function cents(tables, id, label, column) {
-  const table = tables.find((t) => t.id === id);
-  const position = table?.columns.indexOf(column);
-  const matches = table?.rows.filter((row) => label.test(row[0]));
-  if (!position || position < 1 || matches.length !== 1) return null;
-  const raw = String(matches[0][position]).trim().replace(',', '.');
-  return /^\d+(\.\d{1,2})?$/.test(raw) ? Math.round(Number(raw) * 100) : null;
-}
-
 function dailyBudget(root, tables, facts) {
   const title = element('h2', 'Calculer ma sortie');
   const list = element('div', null, { class: 'party' });
@@ -26,7 +18,7 @@ function dailyBudget(root, tables, facts) {
     title,
     list,
     add,
-    element('p', 'Forfait à la journée, hors support magnétique et offres groupe.'),
+    element('p', 'Hors offres de groupe. Pour les moins de 6 ans, demandez le tarif au foyer.'),
   );
   const lines = element('details', null, { class: 'cost-lines' });
   const recap = element('div', null, { class: 'cost-recap' });
@@ -94,7 +86,7 @@ function dailyBudget(root, tables, facts) {
     const expanded = lines.open;
     lines.replaceChildren(element('summary', 'Détail par groupe'));
     lines.open = expanded;
-    let entries = 0,
+    let card = false, entries = 0,
       gear = 0,
       total = 0,
       index = 0,
@@ -109,31 +101,13 @@ function dailyBudget(root, tables, facts) {
       age.parentElement.hidden = walk;
       duration.parentElement.hidden = !rental.checked;
       const profile = age.value;
-      const label = {
-        adult: /^Adultes /,
-        junior: /^Juniors /,
-        student: /^Tarif réduit /,
-        reduced: /^Tarif réduit /,
-        senior: /^Seniors /,
-      }[profile];
-      const entry = !pass.checked
-        ? 0
-        : walk
-          ? cents(tables, 'raquettes', /^Ticket raquettes$/i, 'Tarif')
-          : cents(tables, 'forfaits', label, '1 jour');
-      const discounted = ['junior', 'reduced', 'senior'].includes(profile);
-      const equipment = walk
-        ? /^Raquettes .*· Adulte$/i
-        : activity.value === 'skating'
-          ? discounted
-            ? /^Skating .*· Junior\b/i
-            : /^Skating · Adulte\b/i
-          : discounted
-            ? /^Alternatif .*· Junior\b/i
-            : /^Alternatif · Adulte\b/i;
-      const price = rental.checked
-        ? cents(tables, 'location', equipment, duration.value === 'half' ? '½ journée' : 'Journée')
-        : 0;
+      if(!walk&&pass.checked)card=true;
+      const entry = !pass.checked ? 0 : walk
+        ? cents(tables,'raquettes','walk','day')
+        : cents(tables,'forfaits',profile==='student'?'reduced':profile,'day');
+      const discounted=['junior','reduced','senior'].includes(profile);
+      const equipment=walk?'walk':(activity.value==='skating'?'skating':'classic')+(discounted?'-low':'');
+      const price=rental.checked?cents(tables,'location',equipment,duration.value):0;
       if (entry == null || price == null) missing = true;
       else {
         entries += entry * count;
@@ -145,7 +119,8 @@ function dailyBudget(root, tables, facts) {
               ' × ' +
               activity.selectedOptions[0].textContent +
               (walk ? '' : ' · ' + age.selectedOptions[0].textContent) +
-              (rental.checked ? ' + location' : '') +
+              (pass.checked?' · accès journée':' · sans accès') +
+              (rental.checked?' · location '+duration.selectedOptions[0].textContent:' · sans location') +
               ' — ' +
               money.format((count * (entry + price)) / 100),
           ),
@@ -163,8 +138,13 @@ function dailyBudget(root, tables, facts) {
       ' · Accès ' + money.format(entries / 100),
       element('br'),
       '  Location ' + money.format(gear / 100),
+      card?element('small','Hors support magnétique obligatoire · prix à vérifier au foyer.'):'' ,
     );
   }
+  document.addEventListener('guide:refresh',({detail})=>{
+    tables=detail.tarifs.tables;
+    update();
+  });
   list.addEventListener('change', update);
   add.onclick = append;
   append();
@@ -240,7 +220,7 @@ function routePicker(root, trails, facts) {
     group.append(el);
     return select;
   }
-  const activity = field('Pratique', ['Toutes', 'Ski classique', 'Skating', 'Raquettes'], 'sport');
+  const activity = field('Pratique', ['Toutes', 'Ski classique', 'Skating', 'Raquettes', 'Ski de fond'], 'sport');
   const level = field(
     'Niveau',
     ['Tous', 'Vert · découverte', 'Bleu · intermédiaire', 'Rouge · difficile', 'Noir · expert'],
@@ -248,10 +228,11 @@ function routePicker(root, trails, facts) {
   );
   const length = field(
     'Distance',
-    ['Toutes', 'Moins de 3 km', '3 à 5 km', 'Plus de 5 à 10 km', 'Plus de 10 km'],
+    ['Toutes', 'Moins de 3 km', '3 à 5 km', 'Plus de 5 km'],
     'km',
   );
-  const state = field('Bulletin', ['Tous les états', 'Ouvert', 'Fermé', 'Non renseigné'], 'state');
+  const origin=field('Départ',['Tous','Foyer','Refuge'],'start');
+  const state = field('Bulletin', ['Tous les états', 'Ouvert au bulletin', 'Fermé', 'Non renseigné'], 'state');
   const favorite = element('button', '★ Mes favoris', {
     type: 'button',
     class: 'chip-btn',
@@ -264,29 +245,46 @@ function routePicker(root, trails, facts) {
   };
   const quick = element('div', null, { class: 'jump' });
   const choices = { all: 'Tout', ski: 'Ski de fond', raq: 'Raquettes', open: 'Ouvertures du jour' };
-  let preset = '';
+  favorite.setAttribute('aria-pressed',String(params.get('fav')==='1'));
   for (const [key, text] of Object.entries(choices)) {
     const btn = element('button', text, { class: 'chip-btn', type: 'button', value: key });
     btn.onclick = () => {
-      for (const select of group.querySelectorAll('select')) select.selectedIndex = 0;
-      favorite.setAttribute('aria-pressed', 'false');
-      if (key === 'raq') activity.selectedIndex = 3;
-      if (key === 'open') state.selectedIndex = 1;
-      preset = key;
+      if(key==='all'){
+        for(const select of group.querySelectorAll('select'))select.selectedIndex=0;
+        favorite.setAttribute('aria-pressed','false');
+      }
+      if(key==='ski')activity.selectedIndex=4;
+      if(key==='raq')activity.selectedIndex=3;
+      if(key==='open')state.selectedIndex=1;
       apply();
     };
     quick.append(btn);
   }
   quick.append(favorite);
   root.append(quick, group, counter);
-  group.onchange = (e) => {
-    if (e.target === activity || preset !== 'ski') preset = '';
-    apply();
-  };
-  function apply() {
-    let n = 0;
-    for (const btn of quick.querySelectorAll('[value]'))
-      btn.setAttribute('aria-pressed', String(preset === btn.value));
+  group.onchange=()=>apply();
+  document.addEventListener('guide:refresh',()=>apply(false));
+  const fields=[...group.querySelectorAll('select')];
+  window.addEventListener('popstate',()=>{
+    const p=new URLSearchParams(location.search);
+    for(const select of fields)select.selectedIndex=Number(p.get(select.name))||0;
+    favorite.setAttribute('aria-pressed',String(p.get('fav')==='1'));
+    apply(false);
+  });
+  function apply(record=true) {
+    let n=0;
+    const url=new URL(location.href);
+    for(const select of fields){
+      if(select.selectedIndex>0)url.searchParams.set(select.name,select.value);
+      else url.searchParams.delete(select.name);
+    }
+    if(onlySaved())url.searchParams.set('fav','1');else url.searchParams.delete('fav');
+    if(record&&url.href!==location.href)history.pushState(null,'',url);
+    const pressed={
+      all:!onlySaved()&&fields.every(f=>!f.selectedIndex),
+      ski:[1,2,4].includes(activity.selectedIndex),raq:activity.selectedIndex===3,open:state.selectedIndex===1
+    };
+    for(const btn of quick.querySelectorAll('[value]'))btn.setAttribute('aria-pressed',String(pressed[btn.value]));
     for (const row of document.querySelectorAll('.trail')) {
       const id = row.dataset.id;
       const [km, difficulty] = routes[id] || [];
@@ -299,20 +297,22 @@ function routePicker(root, trails, facts) {
           '&sport=' +
           (activity.selectedIndex === 2 ? 'skating' : 'classique') +
           '#budget';
-      const dist = km < 3 ? 1 : km <= 5 ? 2 : km <= 10 ? 3 : 4;
+      const dist = km < 3 ? 1 : km <= 5 ? 2 : 3;
       const filterStatus = ['', 'open', 'closed', 'unknown'][state.selectedIndex];
       row.hidden =
         (onlySaved() && !saved.has(id)) ||
-        (preset === 'ski' && !ski) ||
+        (origin.selectedIndex>0 && facts[id+'_start']!==origin.selectedOptions[0].text) ||
         (activity.selectedIndex > 0 && (activity.selectedIndex === 3) === ski) ||
         (level.selectedIndex > 0 && level.selectedIndex !== difficulty + 1) ||
         (length.selectedIndex > 0 && length.selectedIndex !== dist) ||
-        (!!filterStatus && !row.classList.contains(filterStatus));
+        (!!filterStatus && row.dataset.report!==filterStatus);
       if (!row.hidden) n++;
     }
     for (const list of document.querySelectorAll('.trail-list'))
       list.closest('.panel').hidden = !list.querySelector('.trail:not([hidden])');
-    counter.textContent = n ? n + ' parcours' : 'Aucun parcours pour ces critères. Essayez « Tout ».';
+    counter.textContent = n ? n + ' parcours' : origin.selectedIndex===1&&level.selectedIndex===1&&state.selectedIndex===1 ?
+      'Aucune verte annoncée ouverte au départ du foyer. Les départs au refuge nécessitent une montée. Demandez conseil au foyer.' :
+      'Aucun parcours pour ces critères. Essayez « Tout ».';
   }
   for (const row of document.querySelectorAll('.trail')) {
     const id = row.dataset.id,
@@ -326,7 +326,7 @@ function routePicker(root, trails, facts) {
     const name = row.querySelector('.trail__name');
     const grade = ski ? levels[d] : d === 0 ? 'Vert · facile' : d === 1 ? 'Bleu · moyen' : levels[d];
     name.append(
-      element('span', grade + ' · ' + String(km).replace('.', ',') + ' km', { class: 'trail__sub' }),
+      element('span', grade + ' · ' + String(km).replace('.', ',') + ' km · Départ '+start+(start==='Refuge'?' · montée à ajouter':''), { class: 'trail__sub' }),
     );
     summary.append(...row.children);
     const info = element('div', null, { class: 'path-info' });
@@ -384,7 +384,7 @@ function routePicker(root, trails, facts) {
     detail.append(summary, info);
     row.append(detail);
   }
-  apply();
+  apply(false);
 }
 
 document.addEventListener(
@@ -410,19 +410,7 @@ document.addEventListener(
       }
     }
     watchReport(bulletin, staleAt, allTrails);
-    const events = document.querySelector('[data-event-filter]');
-    if (events) {
-      const cards = [...document.querySelectorAll('.event')];
-      const labels = { all: 'Tout', sport: 'Sport', stage: 'Stages', soiree: 'Soirées', autre: 'Autres' };
-      for (const key of Object.keys(labels))
-        if (key !== 'all' && !cards.some((c) => c.classList.contains('event--' + key))) delete labels[key];
-      if (cards.length)
-        filters(events, labels, (key) => {
-          for (const card of cards) card.hidden = key !== 'all' && !card.classList.contains('event--' + key);
-          const n = cards.filter((c) => !c.hidden).length;
-          return n + ' rendez-vous';
-        });
-    }
+    eventFilters();
     const trails = document.querySelector('[data-trail-filter]');
     if (trails) routePicker(trails, allTrails, settings.facts);
     const directions = document.querySelector('[data-directions]');
@@ -509,7 +497,9 @@ if (theme) {
 }
 function watchReport(b, offline, trails) {
   const opt = document.querySelector('#watch');
-  if (!opt || !b || offline || !b.current) return;
+  if(!opt)return;
+  opt.parentElement.hidden=!!(!b||offline||!b.current);
+  if(opt.parentElement.hidden)return;
   const key = 'bz-watch';
   let enabled = false;
   try {
@@ -523,7 +513,7 @@ function watchReport(b, offline, trails) {
     opt.textContent = enabled ? 'Désactiver les alertes' : 'M’avertir des ouvertures';
     opt.setAttribute('aria-pressed', String(enabled));
   }
-  const ids = trails.filter((t) => t.status === 'open').map((t) => t.id);
+  const ids = trails.filter((t) => t.accessible).map((t) => t.id);
   const remember = () => sessionStorage.setItem('bz-seen', JSON.stringify({ date: b.date, ids }));
   opt.onclick = async () => {
     enabled = !enabled;
@@ -563,3 +553,26 @@ function watchReport(b, offline, trails) {
     }
   }
 }
+
+function eventFilters(){
+    const events = document.querySelector('[data-event-filter]');
+    if (events) {
+      const was=events.querySelector('[aria-pressed=true]')?.value;
+      events.replaceChildren();
+      const cards = [...document.querySelectorAll('.event')];
+      const labels = { all: 'Tout', sport: 'Sport', stage: 'Stages', soiree: 'Soirées', autre: 'Autres' };
+      for (const key of Object.keys(labels))
+        if (key !== 'all' && !cards.some((c) => c.classList.contains('event--' + key))) delete labels[key];
+      if (cards.length)
+        filters(events, labels, (key) => {
+          for (const card of cards) card.hidden = key !== 'all' && !card.classList.contains('event--' + key);
+          const n = cards.filter((c) => !c.hidden).length;
+          return n + ' rendez-vous';
+        });
+      if(was) events.querySelector('button[value="'+was+'"]')?.click();
+    }
+}
+document.addEventListener('guide:refresh',({detail:d})=>{
+  watchReport(d.bulletin,d.staleAt,d.trails);
+  eventFilters();
+});

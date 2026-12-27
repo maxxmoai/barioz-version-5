@@ -12,6 +12,7 @@ jobs:
       - name: Actualiser le cache et contrôler la lecture
         shell: bash
         run: |
-          curl --fail --silent --show-error --max-time 25 --retry 2 \
-            "https://barioz-version-5.vercel.app/api/public?check=$GITHUB_RUN_ID" |
-            jq -e 'if .mode == "team" then true else .bulletin | .error == false and .checked > (now - 1800)*1000 end'
+          result=$(curl --fail --silent --show-error --max-time 25 --retry 2 \
+            "https://barioz-version-5.vercel.app/api/monitor?check=$GITHUB_RUN_ID")
+          jq . <<< "$result"
+          jq -e '.alert == false' <<< "$result"

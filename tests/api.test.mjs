@@ -246,7 +246,7 @@ ok('journal des modifications : admin seulement');
   globalThis.fetch = realFetch;
   // cache HTTP : l’admin peut forcer une lecture fraîche
   r = await call('GET', '/api/public');
-  assert.match(r.headers['Cache-Control'], /s-maxage=10/);
+  assert.equal(r.headers['Cache-Control'], 'no-store');
   r = await handle({ method: 'GET', path: '/api/public', query: { fresh: '1' }, ip: '1', headers: {} });
   assert.equal(r.headers['Cache-Control'], 'no-store');
   ok('/public?fresh=1 : jamais mis en cache (boutons réactifs)');
