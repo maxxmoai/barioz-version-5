@@ -589,7 +589,7 @@ a{text-decoration-thickness:1px}
 .snow-title h2{display:flex;align-items:center;gap:12px;margin:0;font:700 1.22rem/1.24 var(--sans)}
 .snow-title p{font-size:.82rem;color:var(--muted);max-width:31ch;margin:8px 0 0;line-height:1.4}
 .snow-numbers{flex:3 1 560px;display:grid;grid-template-columns:repeat(4,1fr)}
-.snow-numbers:empty{display:none}
+body:not(.loading-data) .snow-numbers:empty{display:none}
 .snow-numbers .stat {padding:0 8px 0 clamp(16px,2.5vw,36px);background:none;border-left:1px solid var(--line);border-radius:0}
 .stat__v {font:800 2.45rem/.98 var(--display);letter-spacing:-.01em}
 .stat__v small {font:600 1rem var(--sans);margin-left:4px}
@@ -827,7 +827,7 @@ dialog.camera-view {width:100vw;height:100vh;height:100dvh;max-width:none;max-he
 .access-now[data-tone=closed]{border-color:#b45142}
 .access-now[data-tone=open]{border-color:#418552}
 .watch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;font-size:.92rem;color:var(--muted)}
-.watch:has(button[hidden]){display:none}
+body:not(.loading-data) .watch:has(button[hidden]){display:none}
 .plan__zoom{position:relative}
 .plan__zoom:after{content:"＋  Agrandir";position:absolute;bottom:12px;right:12px;background:#1f363c;color:white;font:600 1rem var(--sans);padding:11px 16px;border-radius:10px}
 .plan__zoom img{aspect-ratio:2600/2321;object-fit:contain}
@@ -909,12 +909,12 @@ dialog.camera-view {width:100vw;height:100vh;height:100dvh;max-width:none;max-he
  .guide-byline{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}
  .guide-byline a{padding-block:3px}
  .loading-data #budget:empty{min-height:740px}
- .loading-data .snow-numbers{min-height:92px}
+ .loading-data .snow-numbers:empty{min-height:132px}
  .selectors select{padding-inline:4px}
 }
 
 @media(scripting:enabled){
- .loading-data .report-note{min-height:105px}
+ .loading-data .report-note{min-height:78px}
  .loading-data .watch{display:flex}
  .loading-data [data-event-filter]{min-height:108px}
  .loading-data [data-events]{background:var(--surface);padding:16px}
@@ -926,9 +926,9 @@ dialog.camera-view {width:100vw;height:100vh;height:100dvh;max-width:none;max-he
  .statusbar__in{min-height:50px}
  .page-foyer .page-head .lead{min-height:3.3em}
  .page-conditions [data-groomed]{min-height:2.6em}
- .loading-data .report-note{min-height:176px}
+ .loading-data .report-note{min-height:158px}
  .loading-data [data-access-now]:empty{min-height:124px}
- .loading-data .watch{min-height:82px}
+ .loading-data .watch{min-height:84px}
  .loading-data [data-event-filter]{min-height:180px}
 }
 

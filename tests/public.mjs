@@ -174,7 +174,7 @@ try{
     new PerformanceObserver(batch=>{for(const entry of batch.getEntries())if(!entry.hadRecentInput)window.shifts+=entry.value}).observe({type:'layout-shift',buffered:true});
   });
   const urls=['/','/en','/pistes','/conditions','/foyer','/acces','/refuge','/evenements','/soirees','/scolaires','/association'];
-  for(const width of [320,1280]){
+  for(const width of [320,390,1280]){
     const scores=[];
     await page.setViewportSize({width,height:830});
     for(const url of urls){
@@ -193,7 +193,7 @@ try{
     console.log('Décalage cumulé en laboratoire',width,JSON.stringify(scores));
   }
   assert.deepEqual(errors,[]);
-  console.log('axe · 11 pages × 2 formats sans anomalie détectée');
+  console.log('axe · 11 pages × 3 formats sans anomalie détectée');
   const offline=await browser.newContext({viewport:{width:390,height:844}});
   const tab=await offline.newPage();
   await offline.route(/^https:/,r=>r.abort());
