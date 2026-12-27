@@ -686,16 +686,20 @@ body:not(.loading-data) .snow-numbers:empty{display:none}
  .site-header__in{gap:6px}
  .camera-link{font-size:.87rem;gap:6px;min-height:40px;padding:8px 11px}
  .panorama-content{padding-block:108px 88px}
- .panorama h1{font-size:20vw}
+ body:not(.admin){font-size:1rem}
+ .panorama h1{font-size:18.5vw}
+ .page-head h1,.page-acces h1,.page-guide h1{font-size:clamp(2.2rem,8.4vw,3.3rem)}
+ .page-head .lead{font-size:1rem}
+ .snow-title h2{font-size:1.125rem}
  .panorama .btn-row{gap:10px;margin-top:22px}
  .panorama .btn{font-size:.92rem;padding:11px 8px;flex:auto;gap:8px;min-height:47px}
- .baseline{font-size:1.04rem;max-width:30ch}
+ .baseline{font-size:1rem;max-width:30ch}
  .snow-desk{gap:16px 4px;padding:18px;grid-template-columns:1fr}
 
  .snow-numbers{grid-template-columns:1fr 1fr;gap:16px}
  .snow-numbers .stat:nth-child(odd){padding-left:0;border:0}
  .snow-numbers .stat__l{font-size:.87rem;margin-top:4px}
- .snow-numbers .stat__v{font-size:2rem}
+ .snow-numbers .stat__v{font-size:1.875rem}
  .snow-link{grid-column:1;grid-row:auto;min-height:42px}
  .features{grid-template-columns:1fr;gap:22px}
  .features a{display:grid;grid-template-columns:106px 1fr;column-gap:16px;align-items:center}
@@ -703,7 +707,7 @@ body:not(.loading-data) .snow-numbers:empty{display:none}
  .features a div:after{display:none}
  .features h3{margin:0 0 4px;align-self:end}
  .features p{font-size:.9rem;align-self:start;line-height:1.35}
- .discovery h2{font-size:2.1rem}
+ .discovery h2,.section__head h2{font-size:1.9rem}
  .statusbar__in{gap:8px}
 }
 .conditions-grid,.measurements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
@@ -887,11 +891,9 @@ body:not(.loading-data) .watch:has(button[hidden]){display:none}
  .page-refuge .page-head:not(.simple-head):after{background:#342419b8}
 }
 
-.guide-info{background:var(--surface);color:var(--head);font-size:.85rem;line-height:1.45;border-bottom:1px solid var(--line)}
-.guide-info .wrap{padding-block:7px;display:flex;justify-content:space-between;align-items:center;gap:4px 16px;flex-wrap:wrap}
-.guide-info a{color:inherit;text-underline-offset:3px}
-[data-holiday]{font-weight:700}
-[data-warning]{flex:1 0 100%}
+[data-holiday]{font-size:.94rem;line-height:1.45;color:var(--text-2)}
+[data-holiday] a{font-weight:700}
+[data-warning]{padding-block:8px;font-size:.94rem}
 .snow-title [data-message]{font-size:.92rem;font-weight:650;color:var(--head);max-width:42ch}
 [data-message] a{color:inherit;text-decoration:underline;white-space:nowrap}
 [data-plan]>a img{width:100%;height:auto;aspect-ratio:2600/2321}
@@ -905,9 +907,6 @@ body:not(.loading-data) .watch:has(button[hidden]){display:none}
 .loading-data .watch{min-height:48px}
 .loading-data .freshness{min-height:3em}
 @media(max-width:760px){
- .guide-info{font-size:.8rem}
- .guide-byline{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}
- .guide-byline a{padding-block:3px}
  .loading-data #budget:empty{min-height:740px}
  .loading-data .snow-numbers:empty{min-height:132px}
  .selectors select{padding-inline:4px}

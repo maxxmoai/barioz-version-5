@@ -117,7 +117,9 @@ function showHoliday() {
   el.hidden=!holiday;
   if (!holiday) return;
   const day=new Intl.DateTimeFormat(english?'en-GB':'fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:TZ}).format(new Date(holiday.from+'T12:00Z'));
-  el.textContent=day+' · '+say('Foyer et refuge fermés. Pistes de ski non sécurisées.','Nordic centre and hut closed. Ski trails are not secured.');
+  const label=english?day:day.replace(/^1 /,'1er ');
+  el.replaceChildren(h('a',{href:holiday.source,text:label}),' · ',
+    say('Foyer et refuge fermés. Pistes de ski non sécurisées.','Nordic centre and hut closed. Ski trails are not secured.'));
 }
 function availability(failed) {
   for(const el of $$('[data-fallback]'))el.hidden=!!snapshot;

@@ -138,7 +138,6 @@ function englishGuide(out){
     'Soirées au refuge':'Concerts (FR)','Sorties scolaires':'Schools (FR)','L’association':'About (FR)',
     'Contact du foyer':'Check contact','Actions rapides':'Quick actions','>Bulletin<':'>Snow (FR)<',
     'Bulletin →':'Report (FR) →','Vérifiez les conditions du jour':'Check today’s conditions',
-    'Guide indépendant':'Independent guide','Source officielle':'Official report (FR)','Signaler une erreur':'Report an error',
     'Réessayer':'Retry','Voir le bulletin officiel':'Official report (FR)',
     'Le bulletin en direct nécessite JavaScript. Le 1er janvier 2027, foyer et refuge fermés et pistes de ski non sécurisées.':'Live conditions require JavaScript. On 1 January 2027 the centre and hut are closed and ski trails are not secured.'
   };

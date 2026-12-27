@@ -180,6 +180,13 @@ try{
     for(const url of urls){
       await go(url);
       await page.waitForTimeout(100);
+      assert.equal(await page.locator('.guide-info,.guide-byline,header a[href="/guide"]').count(),0);
+      assert.equal(await page.locator('footer details a[href="/guide"]').count(),1);
+      assert.equal(await page.locator('main [data-holiday]').count(),1);
+      if(url==='/'){
+        const heights=await page.evaluate(()=>[document.querySelector('header').getBoundingClientRect().bottom,document.querySelector('.panorama').getBoundingClientRect().top]);
+        assert.ok(Math.abs(heights[0]-heights[1])<1,'La photo commence juste sous le menu');
+      }
       if(process.env.SHOTS&&width===320&&['/','/conditions','/foyer','/acces','/en'].includes(url))await page.screenshot({path:join(process.env.SHOTS,'public-'+(url.slice(1)||'home')+'.png')});
       scores.push([url,await page.evaluate(()=>window.shifts.toFixed(3))]);
       await page.evaluate(readFileSync('node_modules/axe-core/axe.min.js','utf8'));
