@@ -1,4 +1,4 @@
-import {access,parisDay,noticeFor,trailBadge} from './access.js';
+import {access,parisDay,noticeFor,trailBadge,exceptionFor} from './access.js';
 // Site public : charge /api/public et remplit les blocs [data-*]. Aucun innerHTML avec des données.
 const TZ = 'Europe/Paris';
 const $ = (s, r = document) => r.querySelector(s);
@@ -97,7 +97,13 @@ const updateLabel = $('[data-snapshot]');
 let snapshot, offset=0, staleAt=null, mounted=false, pending=false, due=0, signature='';
 const now = () => Date.now()+offset;
 function showHoliday() {
-  const holiday=noticeFor(parisDay(now()));
+  const date=parisDay(now());
+  const holiday=noticeFor(date);
+  const closed=exceptionFor(date);
+  for(const node of $$('[data-bind="hours"],[data-bind="refugeHours"]')){
+    if(!node.dataset.original)node.dataset.original=node.textContent;
+    node.textContent=closed?say('Fermé aujourd’hui','Closed today'):snapshot?.settings?.[node.dataset.bind]||node.dataset.original;
+  }
   const el=$('[data-holiday]');
   if (!el) return;
   el.hidden=!holiday;
@@ -118,14 +124,28 @@ function stateKey() {
   const {date,period,current}=access(snapshot,now(),!!staleAt);
   return [date,period,current,!!staleAt,now()-snapshot.bulletin?.lineAt>=3600000].join('/');
 }
+async function practicalData(){
+  try{
+    const response=await fetch('/api/public?practical=1',{signal:AbortSignal.timeout(3500),cache:'no-store'});
+    if(!response.ok)return;
+    const data=await response.json();
+    if(!pending||snapshot||!navigator.onLine||!data.settings?.facts)return;
+    snapshot=data;
+    offset=Date.parse(data.serverTime)-Date.now()||0;
+    render();
+  }catch{ /* La requête principale assure le message d’erreur et le nouvel essai. */ }
+}
 async function refresh(){
   if(pending)return;
   pending=true;
+  const partial=!snapshot&&$('[data-budget],[data-directions],.page-refuge,.page-evenements,.page-soirees')?
+    setTimeout(practicalData,1200):null;
   if(retry)retry.disabled=true;
   try {
     const r=await fetch('/api/public',{signal:AbortSignal.timeout(8500),cache:'no-store'});
     if(!r.ok)throw Error('HTTP '+r.status);
     const data=await r.json();
+    if(!navigator.onLine)throw Error('Offline');
     if(!data.settings?.facts||!data.trails||!data.tarifs)throw Error('Données incomplètes');
     offset=Date.parse(data.serverTime)-Date.now()||0;
     snapshot=data;
@@ -135,10 +155,10 @@ async function refresh(){
   }catch{
     let copy;
     try{copy=JSON.parse(localStorage.getItem(CACHE_KEY));}catch{}
-    if(!snapshot&&copy?.data?.settings?.facts)snapshot=copy.data;
-    staleAt=copy?.at||Date.parse(snapshot?.serverTime)||null;
+    if(!snapshot&&copy?.data?.settings?.facts&&copy.at<=Date.now()+60000)snapshot=copy.data;
+    staleAt=snapshot?(copy?.at||Date.parse(snapshot.serverTime)||Date.now()):null;
     due=now()+60000;
-  }finally{pending=false}
+  }finally{clearTimeout(partial);pending=false}
   showHoliday();
   if(snapshot)render();
   else{
@@ -151,6 +171,7 @@ async function refresh(){
 }
 function tick(){
   if(document.hidden)return;
+  if(!snapshot)showHoliday();
   if(snapshot&&signature!==stateKey())render();
   if(now()>=due&&navigator.onLine)refresh();
 }
@@ -429,7 +450,7 @@ function render() {
   const detail = b ? [b.date && 'Bulletin officiel du '+b.date.split('-').reverse().join('/'), staleAt ? 'Hors connexion' : b.error ? 'Échec de lecture à '+stamp : 'Consultation automatique à '+stamp].filter(Boolean).join(' · ') : '';
 
   // textes / liens liés aux réglages
-  $$('[data-bind]').forEach((el) => { if (s[el.dataset.bind]) el.textContent = String(s[el.dataset.bind]).replace(/(\d)h(\d*)/g,(_,n,m)=>n+' h'+(m?' '+m:'')); });
+  $$('[data-bind]').forEach((el) => { if (s[el.dataset.bind]&&!(exception&&['hours','refugeHours'].includes(el.dataset.bind))) el.textContent = String(s[el.dataset.bind]).replace(/(\d)h(\d*)/g,(_,n,m)=>n+' h'+(m?' '+m:'')); });
   $$('[data-temporary]').forEach(node=>node.hidden=!s.temporaryPhone);
   for(const node of $$('[data-bind="phone"]'))node.textContent=s.phone||say('Vérifier le numéro','Check phone number');
   for(const el of $$('[data-bind-tel]')){
@@ -477,9 +498,11 @@ function render() {
     el.hidden=!msg;
     el.classList.toggle('alert',c.messageLevel==='alert');
     if(!msg)continue;
-    const label=english?(/faible enneigement/i.test(msg)?'Low snow cover. ':'Check the local warning before setting out. '):'';
+    const label=english?(/faible enneigement/i.test(msg)?'Low snow cover. ':
+      /fermeture|ferm[ée]|interdi|non s[ée]curis/i.test(msg)?'Access restrictions reported. Check with the centre before setting out. ':
+      'Check the local warning before setting out. '):'';
     const maxLength=$('[data-cond-card]')?70:82;
-    const short=msg.length>maxLength&&!fullPage()?msg.slice(0,maxLength)+'…':msg;
+    const short=msg.length>maxLength&&!fullPage()?msg.slice(0,maxLength).replace(/\s+\S*$/,'')+'…':msg;
     el.replaceChildren(label,h('span',{lang:'fr',text:short}));
     if(!fullPage())el.append(' ',h('a',{href:'/conditions#note',text:say('Lire la note','Full note (FR)')}));
   }

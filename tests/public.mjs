@@ -78,6 +78,8 @@ try{
   assert.match(await page.innerText('[data-trail-filter]'),/Aucune verte/);
   for(const [x,y] of [[.5,.5],[.25,.25],[.25,.75],[.75,.25],[.75,.75]]){
     await page.locator('.plan__zoom').tap();
+    if(x===.75||x===.25)await page.locator('.zoom-controls button').last().click();
+    if(y===.75)await page.locator('.zoom-controls button').last().click();
     const box=await page.locator('dialog .lightbox__x').boundingBox();
     await page.touchscreen.tap(box.x+x*box.width,box.y+y*box.height);
     await page.waitForSelector('dialog',{state:'detached'});
@@ -86,8 +88,8 @@ try{
   await page.click('.plan__zoom');await page.keyboard.press('Escape');
   await page.waitForSelector('dialog',{state:'detached'});
   console.log('Bulletin public, filtres dans les deux sens, départ, zoom tactile et clavier OK');
-  for(const width of [320,390]){
-    await page.setViewportSize({width,height:700});
+  for(const [width,height] of [[320,700],[390,700],[320,350]]){
+    await page.setViewportSize({width,height});
     await go('/');
     assert.match(await page.innerText('[data-message]'),/Faible enneigement.*Lire la note/s);
     await go('/foyer#budget');
@@ -123,6 +125,15 @@ try{
     assert.equal(await page.inputValue('#quantity'),'3');
   }
   console.log('Alerte longue, trois groupes, navigation clavier et récupération après 503 OK');
+  delay=2500;
+  await page.goto(base+'/foyer');
+  await page.waitForSelector('#activity');
+  assert.equal(await page.locator('[href^="tel:"]').count(),0);
+  await page.selectOption('#quantity','2');
+  await page.waitForSelector('.nav__phone[href^="tel:"]',{state:'attached'});
+  assert.equal(await page.inputValue('#quantity'),'2');
+  console.log('Tarifs utilisables pendant la lecture lente du bulletin');
+  delay=0;
   await go('/acces');
   for(const city of ['Grenoble','Theys','']){
     await page.selectOption('#origin',city);
@@ -142,6 +153,8 @@ try{
   assert.match(await page.innerText('[data-en-status]'),/closed/);
   assert.match(await page.innerText('[data-holiday]'),/1 January 2027/);
   assert.match(await page.innerText('[data-message]'),/Low snow cover/);
+  await go('/foyer');
+  assert.match(await page.locator('.page-head [data-bind=hours]').innerText(),/Fermé/);
   await go('/pistes');
   assert.equal(await page.locator('[data-trails-ski] .badge.open').count(),0);
   start=RealDate.parse('2027-01-30T10:00:00+01:00');
@@ -169,6 +182,9 @@ try{
       await page.waitForTimeout(100);
       if(process.env.SHOTS&&width===320&&['/','/conditions','/foyer','/acces','/en'].includes(url))await page.screenshot({path:join(process.env.SHOTS,'public-'+(url.slice(1)||'home')+'.png')});
       scores.push([url,await page.evaluate(()=>window.shifts.toFixed(3))]);
+      await page.evaluate(readFileSync('node_modules/axe-core/axe.min.js','utf8'));
+      const findings=await page.evaluate(async()=>(await window.axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice']})).violations.map(v=>v.id));
+      assert.deepEqual(findings,[],url+' '+width+' · axe '+findings.join(', '));
       for(const colorScheme of ['light','dark']){
         await page.emulateMedia({colorScheme});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),url+' '+width+' '+colorScheme);
@@ -176,12 +192,8 @@ try{
     }
     console.log('Décalage cumulé en laboratoire',width,JSON.stringify(scores));
   }
-  await page.evaluate(readFileSync('node_modules/axe-core/axe.min.js','utf8'));
-  if(await page.evaluate(()=>!!window.axe)){
-    const violations=await page.evaluate(async()=>(await window.axe.run()).violations.map(v=>v.id));
-    console.log('axe',violations);
-  }
   assert.deepEqual(errors,[]);
+  console.log('axe · 11 pages × 2 formats sans anomalie détectée');
   const offline=await browser.newContext({viewport:{width:390,height:844}});
   const tab=await offline.newPage();
   await offline.route(/^https:/,r=>r.abort());

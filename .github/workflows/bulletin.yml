@@ -15,4 +15,7 @@ jobs:
           result=$(curl --fail --silent --show-error --max-time 25 --retry 2 \
             "https://barioz-version-5.vercel.app/api/monitor?check=$GITHUB_RUN_ID")
           jq . <<< "$result"
+          if jq -e '.previousGapMinutes > 90' <<< "$result" >/dev/null; then
+            echo "::warning::Intervalle supérieur à 90 minutes entre deux exécutions planifiées."
+          fi
           jq -e '.alert == false' <<< "$result"

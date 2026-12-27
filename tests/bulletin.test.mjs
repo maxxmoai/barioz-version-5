@@ -66,3 +66,15 @@ assert.deepEqual(withNote('Domaine fermé demain').open,['s1','r3']);
 assert.deepEqual(withNote('Toutes les pistes de ski sont fermées').open,['r3']);
 assert.deepEqual(withNote('Piste de ski fermée à partir de midi').open,['r3']);
 assert.match(withNote('Première note</p><p>Deuxième note').message,/Deuxième/);
+
+assert.throws(()=>extract('<p>22 décembre 2026</p>'+html),/ambigu/);
+assert.throws(()=>extract(html.replace('ouvert</td><td>fermé','fermé</td><td>ouvert')),/Colonnes/);
+for(const [line,expected] of [
+  ['<p>Foyer · tél provisoire : 04 76 08 75 00</p>',true],
+  ['<p>Foyer · 04 76 71 06 47</p>',false],
+  ['<p>Foyer · coordonnées à venir</p>',null]
+]){
+  await set(key,{slot:-1});
+  global.fetch=async url=>new Response(url.endsWith('/enneigement')?html.replace('21 décembre 2026',today):line);
+  assert.equal((await bulletin()).bulletin.temporary,expected);
+}

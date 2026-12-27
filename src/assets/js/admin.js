@@ -96,6 +96,17 @@ function todayView() {
 
   const repaints = [];
   const syncTop = () => repaints.forEach((fn) => fn());
+  let displayedDay=parisDay();
+  const checkDate=()=>{
+    if(!wrap.isConnected)return;
+    if(displayedDay!==parisDay()){
+      displayedDay=parisDay();
+      for(const row of pub.trails)if(row.status==='open'&&row.confirmedDay!==displayedDay)row.status='unknown';
+      syncTop();
+    }
+    setTimeout(checkDate,60010-Date.now()%60000);
+  };
+  setTimeout(checkDate,60010-Date.now()%60000);
   if (can('trails.groomed')) {
     const lastP = h('p', { class: 'hint' });
     const allBtn = h('button', { class: 'btn btn--ember big', type: 'button',
@@ -188,16 +199,16 @@ function todayView() {
     const gr = t.kind === 'ski' && can('trails.groomed') ? h('button', { type: 'button', class: 'btn sm', text: 'Damée' }) : null;
     let busy = false;
     const paint = () => {
-      const open = t.status === 'open';
+      const open = t.status === 'open' && (busy||t.confirmedDay===parisDay());
       sw.className = `switch ${open ? 'on' : 'off'}${busy ? ' pending' : ''}`;
-      sw.textContent = open ? 'Ouverte' : t.status==='unknown'?'À confirmer':'Fermée';
+      sw.textContent = open ? 'Ouverte' : t.status!=='closed'?'À confirmer':'Fermée';
       sw.setAttribute('aria-label', `${t.name} : ${sw.textContent}, cliquer pour changer`);
       sub.textContent = t.kind === 'ski' && t.groomedAt ? `damée ${dt(t.groomedAt)}` : '';
       if (gr) gr.disabled = !open || busy;
     };
     sw.onclick = () => {
       if (busy) return; // un seul changement à la fois par piste : pas d'aller-retour involontaire
-      const prev = t.status; const next = prev === 'open' ? 'closed' : 'open';
+      const prev = t.status; const next = prev === 'open' && t.confirmedDay===parisDay() ? 'closed' : 'open';
       t.status = next; busy = true; paint(); syncTop();
       enqueue(() => api('PATCH', `/trails/${t.id}`, { status: next, revision:t.revision??0 }))
         .then(saved=>Object.assign(t,saved))
